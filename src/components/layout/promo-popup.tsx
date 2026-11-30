@@ -16,8 +16,8 @@ const PROMO = {
   from: '2026-11-30T00:00:00+01:00',
   until: '2026-12-07T23:59:59+01:00',
   untilLabel: '7 déc.',
-  video: '/promo/sakura-outro.mp4',
-  poster: '/promo/sakura-outro-poster.jpg',
+  video: '/promo/fool-night-trailer.mp4',
+  poster: '/promo/fool-night-trailer-poster.jpg',
   anilistId: 213457,
   title: 'Fool Night',
   banner: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/213457-xUUdWSFdK8At.jpg',
@@ -125,7 +125,7 @@ function PromoContent({ close }: { close: () => void }) {
           muted
           loop
           playsInline
-          preload="auto"
+          preload="metadata"
           onPlay={() => setPaused(false)}
           onPause={() => setPaused(true)}
           onClick={togglePlay}

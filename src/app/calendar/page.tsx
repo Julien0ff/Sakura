@@ -200,8 +200,8 @@ export default function CalendarPage() {
           )}
         </p>
 
-        {/* Phones / tablets: one day at a time */}
-        <div className="xl:hidden">
+        {/* Phones / tablets / Mode TV (easier with a remote, readable from the couch): one day at a time */}
+        <div className="xl:hidden tv:block! tv:max-w-5xl">
           <div ref={tabsRef} role="tablist" aria-label="Jour" className="flex gap-2 mb-6 overflow-x-auto pb-2 scrollbar-none">
             {days.map((d, i) => (
               <button
@@ -225,7 +225,7 @@ export default function CalendarPage() {
         </div>
 
         {/* Desktop: the whole week at a glance */}
-        <div className="hidden xl:grid grid-cols-7 gap-3">
+        <div className="hidden xl:grid grid-cols-7 gap-3 tv:hidden!">
           {days.map((d, i) => {
             const dayItems = itemsFor(i);
             return (
@@ -262,7 +262,7 @@ export default function CalendarPage() {
             );
           })}
         </div>
-        {error && <p className="hidden xl:block text-center text-red-400 py-10">Impossible de charger le calendrier. Réessayez dans un instant.</p>}
+        {error && <p className="hidden xl:block tv:hidden! text-center text-red-400 py-10">Impossible de charger le calendrier. Réessayez dans un instant.</p>}
       </div>
     </AppLayout>
   );

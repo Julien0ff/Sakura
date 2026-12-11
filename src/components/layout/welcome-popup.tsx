@@ -152,7 +152,7 @@ export function WelcomePopup() {
             </div>
           )}
 
-          <div className="mt-3">
+          <div className="mt-3 tv:hidden!">
             <a
               href="https://discord.gg/YYBY6TrUSZ"
               target="_blank"

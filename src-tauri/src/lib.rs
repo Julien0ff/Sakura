@@ -85,6 +85,8 @@ pub fn run() {
       commands::retry_connection,
       commands::set_presence,
       commands::discord_link,
+      commands::discord_link_qr,
+      commands::discord_link_code,
       commands::discord_unlink,
       commands::discord_status,
     ]);

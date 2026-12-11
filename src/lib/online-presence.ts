@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { isApp } from '@/lib/desktop';
+import { isTvDevice } from '@/lib/tv-mode';
 import { useAuth } from '@/core/auth';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
@@ -66,7 +68,13 @@ export function detectDevice(): DeviceInfo {
     type = 'desktop';
   }
 
-  const isNative = typeof window !== 'undefined' && Boolean((window as unknown as { __TAURI__?: unknown; Capacitor?: unknown }).__TAURI__ || (window as unknown as { Capacitor?: unknown }).Capacitor);
+  if (isTvDevice()) {
+    os = /android/i.test(ua) ? 'Android TV' : 'Smart TV';
+    type = 'desktop';
+  }
+
+  // Same test as the rest of the site (a `Capacitor` or `__TAURI__` global also exists in some browsers).
+  const isNative = isApp();
   let browser = 'Web';
   if (isNative) {
     browser = 'App';

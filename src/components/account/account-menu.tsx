@@ -52,7 +52,8 @@ export function AccountMenu({ placement }: { placement: 'mobile' | 'sidebar' }) 
   if (!accountsEnabled) {
     return (
       <Link href="/settings" aria-label="Paramètres" title="Paramètres" className={triggerClass}>
-        <Settings className={mobile ? 'w-5 h-5' : 'w-6 h-6 opacity-80'} strokeWidth={2} />
+        <Settings className={mobile ? 'w-5 h-5 shrink-0' : 'w-6 h-6 shrink-0 opacity-80'} strokeWidth={2} />
+        {!mobile && <span aria-hidden className="sidebar-tv-label">Paramètres</span>}
       </Link>
     );
   }
@@ -80,10 +81,12 @@ export function AccountMenu({ placement }: { placement: 'mobile' | 'sidebar' }) 
           className={triggerClass}
         >
           {user ? (
-            <Avatar src={avatarUrl} alt="" size={mobile ? 40 : 32} className={mobile ? '' : 'ring-2 ring-white/20'} />
+            <Avatar src={avatarUrl} alt="" size={mobile ? 40 : 32} className={mobile ? '' : 'ring-2 ring-white/20 shrink-0'} />
           ) : (
-            <CircleUserRound className={mobile ? 'w-5 h-5' : 'w-6 h-6 opacity-80'} strokeWidth={2} />
+            <CircleUserRound className={mobile ? 'w-5 h-5 shrink-0' : 'w-6 h-6 shrink-0 opacity-80'} strokeWidth={2} />
           )}
+          {/* Mode TV: label shown when the remote opens the sidebar (globals.css). */}
+          {!mobile && <span aria-hidden className="sidebar-tv-label">{user ? name || 'Mon compte' : 'Se connecter'}</span>}
         </button>
       )}
     >
@@ -107,7 +110,7 @@ export function AccountMenu({ placement }: { placement: 'mobile' | 'sidebar' }) 
               {username && (
                 <button
                   type="button"
-                  className={item}
+                  className={`${item} tv:hidden!`}
                   onClick={() => {
                     close();
                     void shareProfile(username);
@@ -117,7 +120,7 @@ export function AccountMenu({ placement }: { placement: 'mobile' | 'sidebar' }) 
                 </button>
               )}
               {!inApp && (
-                <Link href="/app" onClick={close} className={item}>
+                <Link href="/app" onClick={close} className={`${item} tv:hidden!`}>
                   <AppIcon className="w-4 h-4" /> Application
                 </Link>
               )}
@@ -129,7 +132,7 @@ export function AccountMenu({ placement }: { placement: 'mobile' | 'sidebar' }) 
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={close}
-                className={item}
+                className={`${item} tv:hidden!`}
               >
                 <DiscordIcon className="w-4 h-4 text-[#5865F2]" /> Rejoindre le Discord
               </a>
@@ -163,7 +166,7 @@ export function AccountMenu({ placement }: { placement: 'mobile' | 'sidebar' }) 
               ))}
               <div className="h-px bg-white/10 my-1 mx-2" />
               {!inApp && (
-                <Link href="/app" onClick={close} className={item}>
+                <Link href="/app" onClick={close} className={`${item} tv:hidden!`}>
                   <AppIcon className="w-4 h-4" /> Application
                 </Link>
               )}
@@ -175,7 +178,7 @@ export function AccountMenu({ placement }: { placement: 'mobile' | 'sidebar' }) 
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={close}
-                className={item}
+                className={`${item} tv:hidden!`}
               >
                 <DiscordIcon className="w-4 h-4 text-[#5865F2]" /> Rejoindre le Discord
               </a>

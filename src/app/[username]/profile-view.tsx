@@ -107,7 +107,7 @@ export function ProfileView({ username, initial }: { username: string; initial: 
             </p>
           </div>
           <div className="flex gap-2 pb-1 shrink-0">
-            <button type="button" onClick={share} aria-label="Partager le profil" className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer">
+            <button type="button" onClick={share} aria-label="Partager le profil" className="tv:hidden! w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer">
               <Share2 className="w-4 h-4" />
             </button>
             {owner && (

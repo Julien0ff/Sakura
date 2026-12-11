@@ -18,17 +18,19 @@ export function Row({
   label,
   hint,
   stackOnMobile = false,
+  className = '',
   children,
 }: {
   label: string;
   hint?: string;
+  className?: string;
   /** Put the control under the label on phones (wide controls like segmented pickers). */
   stackOnMobile?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div
-      className={`flex gap-3 px-4 py-3 min-h-[56px] ${
+      className={`${className} flex gap-3 px-4 py-3 min-h-[56px] ${
         stackOnMobile ? 'flex-col sm:flex-row sm:items-center sm:justify-between sm:gap-4' : 'items-center justify-between gap-4'
       }`}
     >

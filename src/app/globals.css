@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Mode TV (html.tv, lib/tv-mode.ts): `tv:` classes, e.g. tv:text-lg. */
+@custom-variant tv (&:where(html.tv *));
 
 @theme inline {
   /* SAKURA brand pink (logo, page-title icons). */
@@ -1124,4 +1126,237 @@ html.splash-reveal .app-root { animation: splash-content-in 1.3s cubic-bezier(0.
 @media (prefers-reduced-motion: reduce) {
   .sakura-loader-flower, .sakura-loader-orbit, .sakura-loader-art, .sakura-loader-glow { animation: none; }
   .sakura-loader .sf-petal { animation: splash-bloom 0.01s forwards; }
+}
+
+/* ───────── Mode TV (html.tv, lib/tv-mode.ts) ─────────
+   Télécommande : tout se joue au focus. Focus très visible et animé, jamais rogné par une rangée
+   qui défile ; barre latérale qui s'ouvre avec ses libellés ; tout plus grand sur les grands écrans. */
+
+/* Navigateurs TV servis en 1920 px CSS (ou plus) : la page entière grossit, textes en px compris.
+   (Les Android TV servent 960 px CSS, déjà à la bonne taille.) */
+@media (min-width: 1500px) { html.tv { zoom: 1.25; --tv-zoom: 1.25; } }
+@media (min-width: 1800px) { html.tv { zoom: 1.5; --tv-zoom: 1.5; } }
+@media (min-width: 2400px) { html.tv { zoom: 2; --tv-zoom: 2; } }
+/* Le zoom agrandit aussi les unités vh : les hauteurs « écran » sont ramenées à l'écran. */
+html.tv .app-root { height: calc(100dvh / var(--tv-zoom, 1)); }
+html.tv aside.glass-sidebar { height: calc(100vh / var(--tv-zoom, 1) - 32px); }
+@media (min-width: 768px) {
+  html.tv .md\:h-\[75vh\] { height: calc(75vh / var(--tv-zoom, 1)); }
+  html.tv .md\:h-\[60vh\] { height: calc(60vh / var(--tv-zoom, 1)); }
+}
+html.tv .h-\[50vh\] { height: calc(50vh / var(--tv-zoom, 1)); }
+
+html.tv { --tv-ease: cubic-bezier(0.22, 1.4, 0.36, 1); --tv-ring: var(--primary); }
+
+/* Plus de curseur avec la seule télécommande (il reste si une souris est branchée). */
+@media not (any-pointer: fine) {
+  html.tv body { cursor: none; }
+}
+/* Télécommande en cours d'usage : la souris immobile ne garde pas un survol actif à côté du focus
+   (tv-mode.tsx retire la classe dès que la souris bouge). */
+html.tv.tv-remote body { pointer-events: none; }
+
+/* Focus générique : un anneau net à l'intérieur de l'élément (jamais coupé par un conteneur qui
+   défile), sans halo ni changement de couleur : le bouton garde son propre style (puce active blanche…).
+   Les survols « souris » suivent le focus : la souris déplace le focus. */
+html.tv :is(a, button, [role='button'], [role='tab'], input, select, textarea, summary, [tabindex]):focus {
+  outline: 3px solid var(--tv-ring);
+  outline-offset: -3px;
+  transition: outline-color 0.2s ease;
+  animation: tv-focus-in 0.3s ease-out;
+}
+@keyframes tv-focus-in {
+  from { outline-color: transparent; }
+}
+
+/* Lignes d'un groupe arrondi (Paramètres) : interrupteurs (input masqué : l'anneau va sur la ligne
+   entière) et boutons pleine largeur. Anneau en ombre intérieure : il épouse exactement les coins
+   arrondis du groupe (overflow hidden), là où un outline se fait rogner. */
+html.tv label:has(input.sr-only:focus),
+html.tv .rounded-2xl.overflow-hidden > :is(a, button, label):focus {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--tv-ring);
+  /* = l'arrondi intérieur du groupe (16 px − 1 px de bordure) : aucun coin rogné. */
+  border-radius: 15px;
+  background-color: rgb(255 255 255 / 0.06);
+  animation: none;
+}
+/* Un seul anneau : pas en plus celui de l'interrupteur. */
+html.tv label:has(input.sr-only:focus) input.sr-only ~ span { box-shadow: none; }
+
+/* Tuiles (épisodes, lignes de l'Historique) : anneau à l'extérieur, la tuile s'éclaire et
+   grandit un peu, sa miniature zoome — comme le survol à la souris. */
+html.tv :is(button, a).bg-white\/5:focus,
+html.tv li.bg-white\/5:has(> a:focus) {
+  outline: 3px solid var(--tv-ring);
+  outline-offset: 3px;
+  background-color: rgb(255 255 255 / 0.1);
+  border-color: transparent;
+  opacity: 1;
+  transform: scale(1.015);
+  transition: transform 0.3s var(--tv-ease), background-color 0.2s ease;
+  animation: tv-focus-in 0.3s ease-out;
+}
+html.tv li.bg-white\/5:has(> a:focus) > a:focus { outline: none; animation: none; }
+html.tv :is(button, a):focus .group-hover\:scale-105 { transform: scale(1.05); }
+html.tv :is(button, a):focus .group-hover\:scale-110 { transform: scale(1.1); }
+
+/* Points de la bannière : l'anneau entoure le point lui-même (pas la grande zone cliquable). */
+html.tv .hero-dot:focus { outline: none; animation: none; }
+html.tv .hero-dot > span { transition: all 0.3s ease, box-shadow 0.2s ease; }
+html.tv .hero-dot:focus > span { box-shadow: 0 0 0 2px #000, 0 0 0 5px var(--tv-ring); }
+
+/* Cartes : l'affiche grandit, se soulève, prend la couleur de la série et un reflet la traverse. */
+html.tv .anime-card:focus { outline: none; box-shadow: none; animation: none; }
+html.tv .anime-card .anime-card-cover {
+  transition: transform 0.45s var(--tv-ease), box-shadow 0.45s ease, border-color 0.3s ease;
+}
+html.tv .anime-card:focus .anime-card-cover {
+  transform: translateY(-4px) scale(1.06);
+  outline: 3px solid var(--card-color);
+  outline-offset: 3px;
+  border-color: transparent;
+  box-shadow: 0 22px 50px -12px color-mix(in oklab, var(--card-color) 85%, transparent);
+  z-index: 2;
+}
+html.tv .anime-card:focus img { transform: scale(1.05); }
+html.tv .anime-card .anime-card-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.35) 48%, transparent 66%);
+  transform: translateX(-120%);
+}
+html.tv .anime-card:focus .anime-card-cover::after { animation: tv-shine 0.9s 0.1s ease-out; }
+html.tv .anime-card h3 { transition: color 0.3s ease, transform 0.35s var(--tv-ease); }
+html.tv .anime-card:focus h3 { color: #fff; transform: translateY(4px); }
+@keyframes tv-shine {
+  to { transform: translateX(120%); }
+}
+
+/* Rangées : de la place pour la carte agrandie, et le titre de la rangée active s'allume. */
+html.tv section > div:first-child h2,
+html.tv section > h2 {
+  transition: color 0.3s ease, transform 0.4s var(--tv-ease);
+  transform-origin: left center;
+}
+html.tv section:focus-within > div:first-child h2,
+html.tv section:focus-within > h2 {
+  color: var(--primary);
+  transform: translateX(6px) scale(1.04);
+}
+html.tv .group\/row > div:first-child { gap: 1.5rem; padding-top: 1.25rem; padding-bottom: 2.25rem; scroll-snap-type: none; }
+/* Pas de flèches de défilement à la télécommande : les cartes défilent au focus. */
+html.tv .group\/row > div:not(:first-child):not(.row-edge-blur) { display: none; }
+
+/* Barre latérale : s'ouvre avec les libellés quand le focus y entre. Les icônes ne bougent pas
+   (même position ouverte ou fermée) ; seuls la largeur et les libellés s'animent, sans rebond. */
+html.tv aside.glass-sidebar {
+  --side-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  overflow: hidden;
+  transition: width 0.42s var(--side-ease), box-shadow 0.42s ease;
+}
+html.tv aside.glass-sidebar:is(:focus-within, :has([aria-expanded='true'])) { width: 240px; box-shadow: 0 30px 80px rgb(0 0 0 / 0.7); }
+/* Logo et compte restent à leur place de la barre fermée (colonne de 70 px) : rien ne glisse à
+   l'ouverture ; le logo texte et le libellé du compte apparaissent à côté. */
+html.tv aside.glass-sidebar > .sidebar-tv-logo { align-self: flex-start; margin-left: 15px; }
+html.tv aside.glass-sidebar .sidebar-tv-wordmark {
+  position: absolute;
+  top: 0;
+  left: 46px;
+  max-width: none;
+  height: 40px;
+  width: auto;
+  z-index: 10;
+}
+html.tv aside.glass-sidebar > .sidebar-tv-account { align-self: stretch; padding-inline: 11px; }
+html.tv aside.glass-sidebar > .sidebar-tv-account :is(a, button) { width: 100%; justify-content: flex-start; padding-left: 12px; gap: 16px; }
+html.tv aside.glass-sidebar > .sidebar-tv-account button:has(img) { padding-left: 8px; gap: 20px; }
+html.tv aside.glass-sidebar > .sidebar-tv-account .sidebar-tv-label { overflow: hidden; text-overflow: ellipsis; }
+/* Les entrées se répartissent dans la hauteur disponible : plus aérées sur grand écran, sans
+   jamais pousser le compte hors de la barre. */
+html.tv aside.glass-sidebar nav {
+  align-self: stretch;
+  align-items: stretch;
+  justify-content: space-evenly;
+  padding-inline: 11px;
+  gap: 0.5rem;
+  margin-block: 0 1rem;
+}
+html.tv aside.glass-sidebar nav a { width: auto; justify-content: flex-start; padding-left: 12px; gap: 16px; }
+.sidebar-tv-label { display: none; }
+html.tv .sidebar-tv-label {
+  display: inline;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 1rem;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity 0.2s ease, transform 0.3s var(--side-ease);
+}
+html.tv aside.glass-sidebar:is(:focus-within, :has([aria-expanded='true'])) .sidebar-tv-label {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.3s 0.1s ease, transform 0.42s 0.06s var(--side-ease);
+}
+
+/* Lecteur : toujours plein écran (pas de bouton), commandes plus grandes, lisibles depuis le canapé. */
+html.tv .player-overlay .plyr { --plyr-control-icon-size: 26px; --plyr-control-spacing: 14px; --plyr-font-size-base: 18px; --plyr-range-thumb-height: 20px; --plyr-range-track-height: 7px; }
+html.tv .player-overlay [data-plyr='fullscreen'],
+html.tv .player-overlay [data-player-fullscreen] { display: none !important; }
+html.tv .player-overlay .plyr__control:focus { transform: scale(1.12); }
+
+@media (prefers-reduced-motion: reduce) {
+  html.tv .anime-card:focus .anime-card-cover::after,
+  html.tv :focus { animation: none; }
+  html.tv aside.glass-sidebar, html.tv .sidebar-tv-label { transition: none; }
+  html.tv .anime-card:focus .anime-card-cover { transform: none; }
+}
+
+/* ───────── Fond aux couleurs de l'affiche (components/layout/card-backdrop.tsx) ─────────
+   Survol d'une carte (souris) ou focus (clavier, télécommande) : l'affiche, très floutée et
+   assombrie, teinte le fond noir. Discret sur le site, plus présent en mode TV. */
+.card-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 1.1s ease;
+}
+.card-backdrop.on { opacity: 0.5; }
+html.tv .card-backdrop.on { opacity: 1; }
+html.player-open .card-backdrop { opacity: 0; }
+.card-backdrop > img {
+  position: absolute;
+  inset: -10%;
+  width: 120%;
+  height: 120%;
+  object-fit: cover;
+  filter: blur(60px) saturate(1.6) brightness(0.45);
+  opacity: 0;
+  transition: opacity 1.1s ease;
+  animation: backdrop-drift 26s ease-in-out infinite alternate;
+}
+.card-backdrop > img.shown { opacity: 1; }
+/* Vignette : le haut et les bords restent sombres, le contenu reste lisible. */
+.card-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 90% at 60% 35%, transparent 0%, rgb(0 0 0 / 0.6) 75%),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.35), transparent 30%, rgb(0 0 0 / 0.55));
+}
+@keyframes backdrop-drift {
+  from { transform: scale(1) translate3d(-1.5%, -1%, 0); }
+  to { transform: scale(1.12) translate3d(1.5%, 1.5%, 0); }
+}
+/* Mode léger (WebKitGTK…) : un flou plein écran coûte trop cher. */
+html.app-lite .card-backdrop { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .card-backdrop > img { animation: none; }
 }

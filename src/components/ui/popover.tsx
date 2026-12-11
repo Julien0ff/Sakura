@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { isTvMode } from '@/lib/tv-mode';
 
 /**
  * Minimal popover: trigger + panel rendered in a portal with fixed positioning,
@@ -36,8 +37,11 @@ export function Popover({
   useEffect(() => {
     if (!closing) return;
     const t = setTimeout(() => {
+      // Focus was in the menu (keyboard, remote): give it back to the trigger, not to <body>.
+      const wasInside = !!panelRef.current?.contains(document.activeElement);
       setClosing(false);
       setOpen(false);
+      if (wasInside) anchorRef.current?.querySelector<HTMLElement>('button, a[href]')?.focus({ preventScroll: true });
     }, EXIT_MS);
     return () => clearTimeout(t);
   }, [closing]);
@@ -45,10 +49,13 @@ export function Popover({
   // Place the panel next to the trigger, flipping / clamping to stay on screen.
   useLayoutEffect(() => {
     if (!open || !anchorRef.current || !panelRef.current) return;
-    const a = anchorRef.current.getBoundingClientRect();
-    const p = panelRef.current.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    // Under the TV zoom (html { zoom }), rects are in screen pixels but top/left in CSS pixels.
+    const k = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    const scale = (r: DOMRect) => new DOMRect(r.x / k, r.y / k, r.width / k, r.height / k);
+    const a = scale(anchorRef.current.getBoundingClientRect());
+    const p = scale(panelRef.current.getBoundingClientRect());
+    const vw = window.innerWidth / k;
+    const vh = window.innerHeight / k;
     const gap = 8;
     let top: number;
     let left: number;
@@ -66,6 +73,16 @@ export function Popover({
     top = Math.min(Math.max(gap, top), vh - p.height - gap);
     setStyle({ top, left, visibility: 'visible' });
   }, [open, side, align]);
+
+  // Mode TV: the remote goes straight into the menu, once it is placed (visible).
+  const placed = open && style.visibility === 'visible';
+  useEffect(() => {
+    if (!placed || !isTvMode()) return;
+    const t = setTimeout(() => {
+      panelRef.current?.querySelector<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+    }, 30);
+    return () => clearTimeout(t);
+  }, [placed]);
 
   useEffect(() => {
     if (!open) return;
@@ -106,6 +123,7 @@ export function Popover({
             ref={panelRef}
             role="dialog"
             aria-label={label}
+            data-popover
             style={{ position: 'fixed', animationFillMode: 'both', ...style }}
             className={`z-[150] menu-glass rounded-2xl p-1.5 ${
               closing ? 'animate-out fade-out-0 zoom-out-95 duration-150 pointer-events-none' : 'animate-in fade-in-0 zoom-in-95 duration-200'

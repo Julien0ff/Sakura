@@ -146,6 +146,27 @@ impl Client {
         }
     }
 
+    /// PKCE pair and the SDK's presence scopes, for an authorization page opened elsewhere (Mode TV:
+    /// a QR code scanned by a phone, the TV having no Discord app nor browser).
+    /// Returns (verifier, S256 challenge, scopes).
+    pub fn pkce_and_scopes(&mut self) -> (String, String, String) {
+        unsafe {
+            let mut verifier = Handle::empty();
+            Discord_Client_CreateAuthorizationCodeVerifier(&mut *self.raw, &mut verifier);
+            let mut challenge = Handle::empty();
+            Discord_AuthorizationCodeVerifier_Challenge(&mut verifier, &mut challenge);
+            let mut challenge_str = Discord_String { ptr: std::ptr::null_mut(), size: 0 };
+            Discord_AuthorizationCodeChallenge_Challenge(&mut challenge, &mut challenge_str);
+            let mut verifier_str = Discord_String { ptr: std::ptr::null_mut(), size: 0 };
+            Discord_AuthorizationCodeVerifier_Verifier(&mut verifier, &mut verifier_str);
+            let mut scopes = Discord_String { ptr: std::ptr::null_mut(), size: 0 };
+            Discord_Client_GetDefaultPresenceScopes(&mut scopes);
+            Discord_AuthorizationCodeChallenge_Drop(&mut challenge);
+            Discord_AuthorizationCodeVerifier_Drop(&mut verifier);
+            (take(verifier_str), take(challenge_str), take(scopes))
+        }
+    }
+
     /// Bearer access token from the code exchange; then `connect`.
     pub fn update_token(&mut self, access_token: &str) {
         unsafe {

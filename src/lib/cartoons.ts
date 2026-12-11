@@ -33,7 +33,7 @@ const ANIMATION = 16;
 /** Japanese, Korean and Chinese animation comes from AniList. */
 const ASIAN_COUNTRIES = ['JP', 'KR', 'CN', 'TW'];
 const ASIAN_LANGUAGES = ['ja', 'ko', 'zh', 'cn'];
-/** TMDB keyword « anime »: kept out of Découvrir › Dessins animés. */
+/** TMDB keyword « anime »: kept out of Découvrir › Séries animées. */
 const ANIME_KEYWORD = 210024;
 const IMG = 'https://image.tmdb.org/t/p/';
 
@@ -42,12 +42,15 @@ export const isCartoonId = (id: number) => id < 0;
 export const tmdbIdOf = (id: number) => -id;
 
 /**
- * Western-made series that are anime in spirit (Arcane): TMDB-only like cartoons, but they stay out of
- * Découvrir › Dessins animés and play in the user's default language, like an anime.
+ * Western-made series that are anime in spirit (Arcane): TMDB-only like cartoons, but they play in
+ * the user's default language, like an anime. TMDB tags them « anime », so Découvrir › Séries animées
+ * adds them itself (FEATURED_SERIES).
  */
 const ANIME_STYLE = new Set([94605 /* Arcane */]);
+/** Pinned at the top of Découvrir › Séries animées (TMDB ids). */
+export const FEATURED_SERIES = [94605 /* Arcane */];
 export const isAnimeStyle = (idOrTmdbId: number) => ANIME_STYLE.has(Math.abs(idOrTmdbId));
-/** A TMDB show that belongs with the cartoons (Découvrir › Dessins animés, VF by default). */
+/** A TMDB show that belongs with the cartoons (Découvrir › Séries animées, VF by default). */
 export const isWesternCartoonId = (id: number) => isCartoonId(id) && !isAnimeStyle(id);
 
 export function isCartoon(show: TmdbCartoon): boolean {
@@ -154,7 +157,7 @@ const SORTS: Record<string, string> = {
   START_DATE_DESC: 'first_air_date.desc',
 };
 
-/** Query string of TMDB `discover/tv` for Découvrir › Dessins animés. */
+/** Query string of TMDB `discover/tv` for Découvrir › Séries animées. */
 export function discoverQuery(sort: string, page: number): string {
   const q = new URLSearchParams({
     with_genres: String(ANIMATION),

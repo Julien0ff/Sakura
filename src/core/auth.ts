@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import type { Tables } from '@/lib/database.types';
 import { desktop, isApp } from '@/lib/desktop';
 import { appRedirectUrl } from '@/lib/app-auth';
+import { isTvMode } from '@/lib/tv-mode';
 
 export type Profile = Tables<'profiles'>;
 export type Provider = 'discord' | 'google';
@@ -81,8 +82,14 @@ async function openInSystemBrowser(url: string | undefined) {
   toast('Continuez dans votre navigateur');
 }
 
-export async function signIn(provider: Provider, next?: string) {
+export async function signIn(provider: Provider, next?: string, opts: { onThisDevice?: boolean } = {}) {
   if (!supabase) throw new Error('Comptes indisponibles');
+  // Mode TV: no typing with the remote, the sign-in happens on the phone (QR code, tv-login-dialog.tsx),
+  // unless the person picks « this TV » (its browser already knows a Google account).
+  if (isTvMode() && !opts.onThisDevice) {
+    window.dispatchEvent(new CustomEvent('sakura:tv-login', { detail: provider }));
+    return;
+  }
   if (isApp()) {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider,

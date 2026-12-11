@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appKind } from './app-kind.ts';
+import { appKind, isSakuraWebview } from './app-kind.ts';
 
 test('appKind: website, desktop app, Android app, iPhone app', () => {
   assert.equal(appKind(false, 'Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile'), null);
@@ -14,4 +14,12 @@ test('appKind: website, desktop app, Android app, iPhone app', () => {
 
 test('an iPad app webview reporting a Mac user agent is still iOS (touch screen)', () => {
   assert.equal(appKind(true, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0) AppleWebKit/605.1.15', 5), 'ios');
+});
+
+test('only SAKURA\'s own webview is the app, not a tab of a Tauri-based browser', () => {
+  const invoke = () => {};
+  assert.equal(isSakuraWebview({ invoke, metadata: { currentWebview: { label: 'main' } } }), true);
+  assert.equal(isSakuraWebview({ invoke, metadata: { currentWebview: { label: 'tab-abc-1' } } }), false);
+  assert.equal(isSakuraWebview({ metadata: { currentWebview: { label: 'main' } } }), false);
+  assert.equal(isSakuraWebview(undefined), false);
 });

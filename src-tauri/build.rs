@@ -19,6 +19,8 @@ fn main() {
     "set_notify_targets",
     "presence_status",
     "discord_link",
+    "discord_link_qr",
+    "discord_link_code",
     "discord_unlink",
     "discord_status",
   ])))

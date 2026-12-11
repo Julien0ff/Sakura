@@ -11,6 +11,8 @@ import { ADD_SOURCE_LINKS } from '@/lib/app-release';
 import { checkAndroidUpdate } from '@/lib/mobile-update';
 import { sendTestNotification } from '@/lib/mobile-notify';
 import { useAppStore } from '@/core/store';
+import { isTvMode } from '@/lib/tv-mode';
+import { openTvQr } from '@/components/tv/tv-login-dialog';
 
 const noop = () => () => {};
 
@@ -73,7 +75,9 @@ export function AppGroup() {
   });
 
   if (!inApp) {
+    // PreMiD is a browser extension for computers: nothing to set on a TV.
     return (
+      <div className="tv:hidden!">
       <Group title="Discord & PreMiD" footer="Sur le site web, le statut Discord fonctionne en direct avec l’extension PreMiD.">
         <Toggle
           label="Statut Discord (PreMiD)"
@@ -90,6 +94,7 @@ export function AppGroup() {
           />
         )}
       </Group>
+      </div>
     );
   }
 
@@ -247,6 +252,8 @@ export function AppGroup() {
           {link.state === 'not_linked' || link.state === 'error' ? (
             <ActionButton
               onClick={async () => {
+                // Android TV: no Discord app nor browser for the authorization screen: QR code on a phone.
+                if (isTvMode()) return openTvQr('discord-link');
                 try {
                   await desktop.discordLink();
                 } catch (e) {

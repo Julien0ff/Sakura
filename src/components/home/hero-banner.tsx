@@ -7,6 +7,7 @@ import { getTMDBDetails } from '@/core/api/tmdb';
 import { cartoonSummary, discoverQuery, isAnimeStyle, type TmdbCartoon } from '@/lib/cartoons';
 import { Play, Info, Star } from '@/components/ui/icons';
 import Link from 'next/link';
+import { isTvMode } from '@/lib/tv-mode';
 import { formatScore, statusLabel, type AnimeSummary } from '@/lib/anime';
 import { useAmbientColor } from '@/lib/use-ambient-color';
 import { extractAccentColor, getCachedColor, useExtractedColor } from '@/lib/extract-color';
@@ -297,7 +298,9 @@ export function HeroBanner() {
             }}
             aria-label={`Afficher la diapositive ${idx + 1}`}
             aria-current={idx === currentIndex}
-            className="group h-11 px-1.5 flex items-center cursor-pointer"
+            className="hero-dot group h-11 px-1.5 flex items-center cursor-pointer"
+            // Mode TV: moving onto a dot shows its slide (no extra OK press).
+            onFocus={() => isTvMode() && goTo(idx)}
           >
             <span
               className={`block h-1.5 rounded-full overflow-hidden transition-all duration-300 ${

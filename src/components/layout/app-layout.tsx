@@ -4,6 +4,7 @@ import { ChangelogPopup } from './changelog-popup';
 import { PromoPopup } from './promo-popup';
 import { Footer } from './footer';
 import { ScrollEffectsFallback } from './scroll-effects-fallback';
+import { CardBackdrop } from './card-backdrop';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -13,6 +14,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="ambient-wash" />
         <div className="ambient-glow" />
       </div>
+      {/* Hovered / focused poster, blurred behind the page (Découvrir, Recherche, Ma liste…). */}
+      <CardBackdrop />
 
       <Sidebar />
       <WelcomePopup />

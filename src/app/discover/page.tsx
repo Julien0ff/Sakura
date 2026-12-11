@@ -10,7 +10,7 @@ import { Compass, CalendarDays } from '@/components/ui/icons';
 import Link from 'next/link';
 import { haptic } from '@/lib/haptics';
 import { useState } from 'react';
-import { cartoonSummary, discoverQuery, isAnimeStyle, isCartoon, type TmdbCartoon } from '@/lib/cartoons';
+import { cartoonSummary, discoverQuery, FEATURED_SERIES, isCartoon, type TmdbCartoon } from '@/lib/cartoons';
 
 // Labels FR -> genres AniList (les valeurs doivent correspondre exactement à l'API).
 const GENRES: { label: string; value: string }[] = [
@@ -30,16 +30,34 @@ const GENRES: { label: string; value: string }[] = [
   { label: 'Mecha', value: 'Mecha' },
 ];
 
-/** Western cartoons (TMDB), not an AniList genre. */
+/** Animated series from TMDB (Western cartoons, Arcane…), not an AniList genre. */
 const CARTOONS = 'CARTOONS';
-const CHIPS = [{ label: 'Dessins animés', value: CARTOONS }, ...GENRES];
+const CHIPS = [{ label: 'Séries animées', value: CARTOONS }, ...GENRES];
+
+/** Arcane & co. (TMDB tags them « anime », so discover/tv leaves them out): first on page 1. */
+async function featuredSeries(): Promise<TmdbCartoon[]> {
+  const shows = await Promise.all(
+    FEATURED_SERIES.map((id) =>
+      fetch(`/api/tmdb/tv/${id}?language=fr-FR`)
+        .then((r) => (r.ok ? (r.json() as Promise<TmdbCartoon>) : null))
+        .catch(() => null)
+    )
+  );
+  return shows.filter((s): s is TmdbCartoon => !!s?.id);
+}
 
 async function browseCartoons(sort: string, page: number) {
-  const res = await fetch(`/api/tmdb/discover/tv?${discoverQuery(sort, page)}`);
+  const [res, featured] = await Promise.all([
+    fetch(`/api/tmdb/discover/tv?${discoverQuery(sort, page)}`),
+    // Not in « Récents »: they are not new.
+    page === 1 && sort !== 'START_DATE_DESC' ? featuredSeries() : Promise.resolve([]),
+  ]);
   if (!res.ok) throw new Error('TMDB');
   const data = (await res.json()) as { results?: TmdbCartoon[]; total_pages?: number };
+  const pinned = new Set(FEATURED_SERIES);
+  const shows = [...featured, ...(data.results ?? []).filter((s) => isCartoon(s) && !pinned.has(s.id))];
   return {
-    media: (data.results ?? []).filter((s) => isCartoon(s) && !isAnimeStyle(s.id)).map(cartoonSummary) as AnimeSummary[],
+    media: shows.map(cartoonSummary) as AnimeSummary[],
     hasNext: page < (data.total_pages ?? 0),
     page,
   };
@@ -128,7 +146,7 @@ export default function DiscoverPage() {
           ))}
         </div>
 
-        <AnimeResults animes={animes} isLoading={isLoading} error={error} emptyMessage={genre === CARTOONS ? 'Aucun dessin animé trouvé.' : 'Aucun anime trouvé pour ce genre.'} />
+        <AnimeResults animes={animes} isLoading={isLoading} error={error} emptyMessage={genre === CARTOONS ? 'Aucune série animée trouvée.' : 'Aucun anime trouvé pour ce genre.'} />
 
         {hasNextPage && (
           <div className="flex justify-center mt-10">

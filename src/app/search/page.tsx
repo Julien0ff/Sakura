@@ -7,6 +7,8 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Search as SearchIcon, X } from '@/components/ui/icons';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { TvKeyboard } from '@/components/tv/tv-keyboard';
+import { isTvMode } from '@/lib/tv-mode';
 
 export default function SearchPage() {
   return (
@@ -48,13 +50,14 @@ function Search() {
           Recherche
         </h1>
 
-        <div className="relative max-w-2xl mb-10">
+        <div className="relative max-w-2xl mb-10 tv:mb-4">
           <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
             <SearchIcon className="h-5 w-5 text-[#8E8E93]" />
           </div>
           <input
             type="search"
-            autoFocus={!initial}
+            // Mode TV: the on-screen keyboard gets the focus (the TV's own keyboard would cover the page).
+            autoFocus={!initial && !isTvMode()}
             aria-label="Rechercher un anime"
             className="block w-full pl-12 pr-12 py-4 bg-white/5 border border-white/10 rounded-2xl text-white placeholder-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-sakura focus:border-transparent transition-all [&::-webkit-search-cancel-button]:hidden"
             placeholder="Rechercher un anime, un film..."
@@ -71,6 +74,8 @@ function Search() {
             </button>
           )}
         </div>
+
+        <TvKeyboard value={query} onChange={setQuery} />
 
         {debounced.length < 2 ? (
           <p className="text-center text-[#8E8E93] text-lg py-20">Tapez au moins 2 caractères pour lancer la recherche.</p>

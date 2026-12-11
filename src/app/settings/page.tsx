@@ -14,6 +14,7 @@ import { AccountGroup } from '@/components/settings/account-group';
 import { AdminGroup } from '@/components/settings/admin-group';
 import { detectPlatform } from '@/lib/app-release';
 import { getPerfMode, setPerfMode, type PerfMode } from '@/lib/desktop';
+import { getTvMode, isTvDevice, setTvMode, type TvMode } from '@/lib/tv-mode';
 import { replaySplash } from '@/components/layout/splash-screen';
 
 const noopSubscribe = () => () => {};
@@ -85,6 +86,7 @@ export default function SettingsPage() {
             />
           </Group>
 
+          <TvGroup />
           <PerformanceGroup />
 
           {/* Phones only: the tab bar doesn't exist from md up. */}
@@ -249,7 +251,7 @@ function PerformanceGroup() {
       title="Performances"
       footer="Mode léger : sans flous ni effets au défilement, pour les appareils ou l’app PC qui rament. Auto : activé dans l’app PC sous Linux. Réglage propre à cet appareil."
     >
-      <Row label="Écran de chargement" hint="Celui qui s’affiche au lancement du site et des apps." stackOnMobile>
+      <Row label="Écran de chargement" hint="Celui qui s’affiche au lancement du site et des apps." stackOnMobile className="tv:hidden!">
         <ActionButton
           onClick={() => {
             haptic('selection');
@@ -272,6 +274,39 @@ function PerformanceGroup() {
             haptic('selection');
             setMode(v);
             setPerfMode(v);
+          }}
+        />
+      </Row>
+    </Group>
+  );
+}
+
+/** Mode TV, per device like the light mode: auto = on when this screen is a TV. */
+function TvGroup() {
+  const stored = useSyncExternalStore(noopSubscribe, getTvMode, () => 'auto' as TvMode);
+  const detected = useSyncExternalStore(noopSubscribe, isTvDevice, () => false);
+  const [mode, setMode] = useState<TvMode | null>(null);
+  const value = mode ?? stored;
+  return (
+    <Group
+      title="Affichage"
+      footer={`Mode TV : navigation à la télécommande, grandes cartes animées et fond aux couleurs de l’anime sélectionné. Auto : activé sur les téléviseurs (Android TV, Google TV, Fire TV, Smart TV). ${
+        detected ? 'Cet appareil est reconnu comme un téléviseur.' : 'Cet appareil n’est pas reconnu comme un téléviseur.'
+      } Réglage propre à cet appareil.`}
+    >
+      <Row label="Mode TV" stackOnMobile>
+        <Segmented<TvMode>
+          label="Mode TV"
+          value={value}
+          options={[
+            ['auto', 'Auto'],
+            ['on', 'TV'],
+            ['off', 'Normal'],
+          ]}
+          onChange={(v) => {
+            haptic('selection');
+            setMode(v);
+            setTvMode(v);
           }}
         />
       </Row>

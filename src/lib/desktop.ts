@@ -3,7 +3,7 @@
  * website: the app's commands only exist when the page runs inside an app.
  */
 import { invoke, isTauri } from '@tauri-apps/api/core';
-import { appKind, type AppKind } from '@/lib/app-kind';
+import { appKind, isSakuraWebview, type AppKind } from '@/lib/app-kind';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type { PresencePayload } from '@/lib/presence';
 import type { NotifyTargets } from '@/lib/notify-targets';
@@ -34,7 +34,12 @@ export const RELEASES_URL = 'https://github.com/Julien0ff/Sakura/releases/latest
 /** Which app runs this page (null on the website). */
 export function currentApp(): AppKind | null {
   if (typeof window === 'undefined') return null;
-  return appKind(isTauri(), navigator.userAgent, navigator.maxTouchPoints);
+  return appKind(inTauri(), navigator.userAgent, navigator.maxTouchPoints);
+}
+
+/** Really inside the SAKURA app, not in a tab of a Tauri-based browser (see isSakuraWebview). */
+function inTauri(): boolean {
+  return isTauri() && isSakuraWebview((window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__);
 }
 
 /** Any SAKURA app (desktop or mobile): sign-in through the system browser, shared commands. */
@@ -128,6 +133,10 @@ export const desktop = {
   onUpdateAvailable: (cb: (info: UpdateInfo) => void) => on<UpdateInfo>('update-available', cb),
   /** Mobile: opens Discord's « Authorize SAKURA » screen. */
   discordLink: () => callOrThrow<void>('discord_link'),
+  /** Mode TV (Android TV app): Discord's authorization page as a URL for a QR code. */
+  discordLinkQr: (redirectUri: string, relay: string) => callOrThrow<string>('discord_link_qr', { redirectUri, relay }),
+  /** Mode TV: the authorization code relayed from the phone. */
+  discordLinkCode: (code: string) => callOrThrow<void>('discord_link_code', { code }),
   discordUnlink: () => call<void>('discord_unlink'),
   discordStatus: () => call<DiscordLinkStatus>('discord_status'),
 };

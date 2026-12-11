@@ -1,5 +1,6 @@
 'use client';
 
+import { isTvMode } from '@/lib/tv-mode';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
@@ -106,7 +107,10 @@ function SourceMenu({
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key !== 'Escape') return;
+      // Closes the menu only, not the player under it (its handler checks defaultPrevented).
+      e.preventDefault();
+      setOpen(false);
     };
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
@@ -117,6 +121,14 @@ function SourceMenu({
   }, [open]);
 
   const isOpen = open && !hidden;
+
+  // Mode TV: the remote goes straight to the current player in the list.
+  useEffect(() => {
+    if (!isOpen || !isTvMode()) return;
+    const items = ref.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]');
+    const target = [...(items ?? [])].find((b) => b.getAttribute('aria-checked') === 'true') ?? items?.[0];
+    target?.focus({ preventScroll: true });
+  }, [isOpen]);
 
   return (
     <div ref={ref} className={`relative ${className}`}>
@@ -429,6 +441,11 @@ function PlayerOverlayInner({
     toggleFullscreenRef.current = toggleFullscreen;
   });
 
+  // Mode TV: always full screen (no button, globals.css); opening the player is the remote's OK, a user gesture.
+  useEffect(() => {
+    if (isTvMode() && !getFsElement()) void toggleFullscreenRef.current();
+  }, []);
+
   // Android app: a phone turned sideways plays full screen, so the status bar goes away too.
   useEffect(() => {
     if (isLandscape && window.innerHeight < 600) setImmersive(true);
@@ -480,6 +497,25 @@ function PlayerOverlayInner({
     onCloseRef.current = onClose;
   });
 
+  // Mode TV: the remote's Back closes the player instead of leaving the page. The Android app's
+  // Back key goes straight to the WebView history, so the player gets its own history entry.
+  useEffect(() => {
+    if (!isTvMode()) return;
+    const marker = Date.now();
+    history.pushState({ ...history.state, sakuraPlayer: marker }, '');
+    let popped = false;
+    const onPop = () => {
+      if ((history.state as { sakuraPlayer?: number } | null)?.sakuraPlayer) return;
+      popped = true;
+      onCloseRef.current();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      if (!popped && (history.state as { sakuraPlayer?: number } | null)?.sakuraPlayer === marker) history.back();
+    };
+  }, []);
+
   // Chrome (top bar, sources) fades out with the mouse idle, like Plyr's own controls.
   const wake = () => {
     setIdle(false);
@@ -491,7 +527,8 @@ function PlayerOverlayInner({
     // Arm the idle timer once; the handler itself only touches state from an event/timer.
     idleTimer.current = setTimeout(() => setIdle(true), IDLE_MS);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.fullscreenElement) onCloseRef.current();
+      // Mode TV: Back (sent as Escape by tv-mode.tsx) closes the player even in full screen.
+      if (e.key === 'Escape' && !e.defaultPrevented && (!document.fullscreenElement || isTvMode())) onCloseRef.current();
       if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         toggleFullscreenRef.current();
@@ -635,6 +672,7 @@ function PlayerOverlayInner({
             <button
               type="button"
               onClick={toggleFullscreen}
+              data-player-fullscreen
               aria-label={isFullscreen ? 'Quitter le plein écran' : 'Plein écran'}
               className="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/15 backdrop-blur-md text-white hover:bg-white/25 transition-colors cursor-pointer"
             >

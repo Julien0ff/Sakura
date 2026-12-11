@@ -98,6 +98,10 @@ jobs:
       - name: Add the media notification and picture-in-picture
         run: python3 scripts/mobile/android-media.py src-tauri/gen/android
 
+      # Android TV / Google TV: TV home screen + banner, no touch screen required, Mode TV (after android-media.py: both edit onWebViewCreate).
+      - name: Add Android TV support
+        run: python3 scripts/mobile/android-tv.py src-tauri/gen/android
+
       - name: Build
         run: npx tauri android build --apk
 

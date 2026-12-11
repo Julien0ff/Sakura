@@ -13,6 +13,7 @@ import { NavTracker } from '@/lib/nav-history';
 import { detectPlatform } from '@/lib/app-release';
 import { OnlinePresenceTracker } from '@/lib/online-presence';
 import { ResumePrompt } from '@/components/layout/resume-prompt';
+import { TvMode } from '@/components/tv/tv-mode';
 
 function HapticsSync() {
   const on = useAppStore((s) => s.settings.haptics);
@@ -50,6 +51,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <AuthBootstrap />
         <SyncBootstrap />
         <DesktopBridge />
+        <TvMode />
         <Suspense>
           <NavTracker />
           <OnlinePresenceTracker />

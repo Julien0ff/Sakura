@@ -93,6 +93,20 @@ pub fn discord_link(state: State<'_, crate::discord_mobile::DiscordMobile>) -> R
   state.link()
 }
 
+/// Mode TV: Discord's authorization page as a URL for a QR code (no Discord app nor browser on a TV).
+#[cfg(mobile)]
+#[tauri::command]
+pub fn discord_link_qr(state: State<'_, crate::discord_mobile::DiscordMobile>, redirect_uri: String, relay: String) -> Result<String, String> {
+  state.link_qr(redirect_uri, relay)
+}
+
+/// Mode TV: the authorization code the phone got, relayed by the site.
+#[cfg(mobile)]
+#[tauri::command]
+pub fn discord_link_code(state: State<'_, crate::discord_mobile::DiscordMobile>, code: String) -> Result<(), String> {
+  state.link_code(code)
+}
+
 #[cfg(mobile)]
 #[tauri::command]
 pub fn discord_unlink(state: State<'_, crate::discord_mobile::DiscordMobile>) {

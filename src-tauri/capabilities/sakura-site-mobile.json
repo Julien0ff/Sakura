@@ -22,6 +22,8 @@
     "haptics:allow-vibrate",
     "allow-set-presence",
     "allow-discord-link",
+    "allow-discord-link-qr",
+    "allow-discord-link-code",
     "allow-discord-unlink",
     "allow-discord-status"
   ]

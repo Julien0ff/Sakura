@@ -90,10 +90,12 @@ export function Sidebar() {
       {/* Draggable region for Tauri / macOS */}
       <div className="absolute top-0 left-0 w-full h-10" data-tauri-drag-region />
 
-      <div className="mb-10 mt-4 relative z-10">
+      <div className="sidebar-tv-logo mb-10 mt-4 relative z-10">
         <div className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center shadow-lg shadow-black/40">
           <img src="/icon.png" alt="Logo" className="w-full h-full object-cover" />
         </div>
+        {/* Mode TV: the wordmark next to the logo when the sidebar opens (globals.css). */}
+        <img src="/text.png" alt="" aria-hidden className="sidebar-tv-label sidebar-tv-wordmark" />
       </div>
       
       <nav className="flex-1 flex flex-col items-center gap-6 mt-4 relative z-10">
@@ -115,8 +117,10 @@ export function Sidebar() {
               }`}
               style={isActive ? { backgroundColor: 'var(--anime-color, rgba(255,255,255,0.1))', color: 'var(--anime-on, #FFFFFF)' } : {}}
             >
-              <Icon className={`w-6 h-6 ${isActive ? '' : 'opacity-80'}`} strokeWidth={isActive ? 2.5 : 2} />
-              
+              <Icon className={`w-6 h-6 shrink-0 ${isActive ? '' : 'opacity-80'}`} strokeWidth={isActive ? 2.5 : 2} />
+              {/* Mode TV: shown when the remote's focus opens the sidebar (globals.css). */}
+              <span aria-hidden className="sidebar-tv-label">{item.name}</span>
+
               {isActive && (
                 <div className="absolute -left-[12px] w-1.5 h-6 rounded-r-full" style={{ backgroundColor: 'var(--anime-color, #FFFFFF)' }} />
               )}
@@ -125,7 +129,7 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="mb-4 relative z-10">
+      <div className="sidebar-tv-account mb-4 relative z-10">
         <AccountMenu placement="sidebar" />
       </div>
     </aside>

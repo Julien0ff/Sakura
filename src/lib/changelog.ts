@@ -21,6 +21,22 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-11',
+    date: '11 décembre 2026',
+    title: 'SAKURA arrive sur la TV',
+    banner: '/banner-news.png',
+    features: [
+      { text: 'Android TV : l’app SAKURA s’installe sur la TV (même APK que sur téléphone) et apparaît dans ses applications.' },
+      { text: 'Mode TV : tout se pilote à la télécommande, avec de grandes cartes animées, un clavier à l’écran pour la recherche et un lecteur toujours en plein écran. Il s’active tout seul sur les TV (Paramètres › Affichage).' },
+      { text: 'Connexion par QR code sur la TV : scannez-le avec votre téléphone, rien à taper avec la télécommande. Le statut Discord se relie de la même façon dans l’app Android TV.' },
+      { text: 'Le fond prend les couleurs de l’affiche de l’anime survolé.' },
+      { text: '« Dessins animés » devient « Séries animées », avec Arcane.' },
+    ],
+    fixes: [
+      { text: 'Le site n’est plus pris pour l’application dans certains navigateurs.' },
+    ],
+  },
+  {
     id: '2026-11-26',
     date: '26 novembre 2026',
     title: 'Choix du lecteur et rangées plus pratiques',

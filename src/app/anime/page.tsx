@@ -765,11 +765,22 @@ function AnimeDetails({ id, autoPlay }: { id: string | null; autoPlay: boolean }
                     {rating}
                   </span>
                 )}
-                {anime.episodes && (
-                  <span className="flex items-center gap-1 text-[14px] font-medium text-[#EBEBF5]">
-                    <MonitorPlay className="w-4 h-4 opacity-70" /> {anime.episodes} Épisodes
-                  </span>
-                )}
+                {(() => {
+                  // The page lists every season of the show: count them all, not only this AniList
+                  // entry's (« Oshi no Ko »: 3 saisons · 35 épisodes, not 11).
+                  const seasons = (anime.tmdbSeasons ?? []).filter((s: { season_number: number }) => s.season_number > 0);
+                  const total = seasons.reduce((n: number, s: { episode_count?: number }) => n + (s.episode_count ?? 0), 0);
+                  const multi = seasons.length > 1 && total > 0;
+                  const episodes = multi ? total : anime.episodes;
+                  if (!episodes) return null;
+                  return (
+                    <span className="flex items-center gap-1 text-[14px] font-medium text-[#EBEBF5]">
+                      <MonitorPlay className="w-4 h-4 opacity-70" />
+                      {multi && `${seasons.length} Saisons · `}
+                      {episodes} {episodes > 1 ? 'Épisodes' : 'Épisode'}
+                    </span>
+                  );
+                })()}
                 {anime.status && (
                   <span className="flex items-center gap-1 text-[14px] font-medium text-[#EBEBF5]">
                     <Calendar className="w-4 h-4 opacity-70" /> {statusLabel(anime.status)}

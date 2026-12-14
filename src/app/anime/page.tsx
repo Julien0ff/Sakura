@@ -26,7 +26,7 @@ import { toast } from '@/components/ui/toast';
 import { EasterEggDialog, HUNTER_EGG_SRC, isHunterXHunter, useRapidClicks } from '@/components/anime/easter-egg';
 import { getTMDBDetails, getTMDBSeasonEpisodes } from '@/core/api/tmdb';
 import { cartoonMedia, isCartoonId, isWesternCartoonId, tmdbIdOf } from '@/lib/cartoons';
-import { withDirectStreams } from '@/lib/direct-stream';
+import { episodeSources, prefetchCatalog, prepareEpisode } from '@/core/sources';
 import { setOnlinePlaybackActivity } from '@/lib/online-presence';
 
 function AnimeDetailsContent() {
@@ -113,165 +113,15 @@ function AnimeDetails({ id, autoPlay }: { id: string | null; autoPlay: boolean }
     setVideoError(null);
     setIsLoadingVideo(true);
     
-    const fetchFromScraper = async (scraperName: string, targetLang: Lang = lang) => {
-      const cleanTitle = (str: string) => {
-        return (str || '')
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .toLowerCase()
-          .replace(/×/g, ' x ')
-          .replace(/\(\d{4}\)/g, '')
-          .replace(/ \d+(st|nd|rd|th) Season/gi, '')
-          .replace(/ Season \d+/gi, '')
-          .replace(/ Saison \d+/gi, '')
-          .replace(/ Part \d+/gi, '')
-          .replace(/ Partie \d+/gi, '')
-          .replace(/[’‘`]/g, "'")
-          .replace(/[:\-–—!?,.'"]/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-      };
-
-      const titleRo = currentAnime.title?.romaji || '';
-      const titleEn = currentAnime.title?.english || '';
-      const titleFr = currentAnime.tmdbTitle || '';
-      const synonyms: string[] = Array.isArray(currentAnime.synonyms) ? currentAnime.synonyms : [];
-
-      const cleanRo = cleanTitle(titleRo);
-      const cleanEn = cleanTitle(titleEn);
-      const cleanFr = cleanTitle(titleFr);
-      const cleanSynonyms = synonyms.map(cleanTitle).filter((s) => s.length >= 3);
-
-      const candidateTitles = Array.from(new Set([cleanRo, cleanEn, cleanFr, ...cleanSynonyms].filter(Boolean)));
-      
-      const queriesToTry: string[] = [];
-      if (activeSeason > 1) {
-        for (const t of candidateTitles) {
-          queriesToTry.push(`${t} saison ${activeSeason}`);
-        }
-      }
-      for (const t of candidateTitles) {
-        queriesToTry.push(t);
-      }
-
-      const isTitleMatch = (resTitle: string) => {
-        const cleanRes = cleanTitle(resTitle);
-        if (!cleanRes) return false;
-        for (const candidate of candidateTitles) {
-          if (!candidate) continue;
-          if (candidate === cleanRes) return true;
-          if (candidate.length >= 4 && cleanRes.includes(candidate)) return true;
-          if (cleanRes.length >= 4 && candidate.includes(cleanRes)) return true;
-          // Word-based match for longer titles (e.g. "rick et morty" vs "rick and morty")
-          const candWords = candidate.split(' ').filter((w) => w.length >= 3 && !['les', 'des', 'the', 'and'].includes(w));
-          const resWords = cleanRes.split(' ').filter((w) => w.length >= 3 && !['les', 'des', 'the', 'and'].includes(w));
-          if (candWords.length >= 2 && candWords.every((w) => cleanRes.includes(w))) return true;
-          if (resWords.length >= 2 && resWords.every((w) => candidate.includes(w))) return true;
-          // Gumball spin-offs / continuations share the same Anime-Sama catalogue page
-          if (candidate.includes('gumball') && cleanRes.includes('gumball')) return true;
-        }
-        return false;
-      };
-
-      let searchData: any[] = [];
-      for (const query of queriesToTry) {
-        try {
-          const searchRes = await fetch(
-            `/api/scraper?action=search&query=${encodeURIComponent(query)}&scraper=${scraperName}`,
-            { signal: AbortSignal.timeout(8000) }
-          );
-          const data = await searchRes.json();
-          if (Array.isArray(data) && data.length > 0) {
-            searchData = data;
-            if (data.some((res: any) => isTitleMatch(res.title))) {
-              break;
-            }
-          }
-        } catch {}
-      }
-
-      if (searchData && searchData.length > 0) {
-        const strictMatches = searchData.filter((res: any) => isTitleMatch(res.title));
-
-        if (strictMatches.length > 0) {
-          let bestMatch = strictMatches.find((res: any) => {
-            const t = res.title.toLowerCase();
-            const u = res.url.toLowerCase();
-            if (targetLang === 'vf') {
-              return t.includes('vf') || t.includes('french') || u.includes('-vf-') || u.includes('french');
-            } else {
-              return t.includes('vostfr') || u.includes('-vostfr-');
-            }
-          });
-
-          if (!bestMatch) {
-            bestMatch = strictMatches[0];
-          }
-
-          if (bestMatch) {
-            const currentTitle = currentAnime.tmdbTitle || currentAnime.title?.english || currentAnime.title?.romaji || '';
-            const epRes = await fetch(
-              `/api/scraper?action=episodes&url=${encodeURIComponent(bestMatch.url)}&lang=${targetLang}&season=${activeSeason}&title=${encodeURIComponent(currentTitle)}`,
-              { signal: AbortSignal.timeout(8000) }
-            );
-            const episodesList = await epRes.json();
-
-            const targetNum = Number(ep.episode_number);
-            const matchedEp = Array.isArray(episodesList)
-              ? episodesList.find((e: any) => Number(e.number) === targetNum) ||
-                (targetNum > 0 && targetNum <= episodesList.length ? episodesList[targetNum - 1] : undefined)
-              : undefined;
-
-            if (matchedEp) {
-              const resolveRes = await fetch(
-                `/api/scraper?action=resolve&url=${encodeURIComponent(matchedEp.url)}`,
-                { signal: AbortSignal.timeout(8000) }
-              );
-              const resolved = await resolveRes.json();
-              if (Array.isArray(resolved) && resolved.length > 0 && resolved[0]?.url) {
-                return resolved;
-              }
-            }
-          }
-        }
-      }
-      return null;
-    };
-
     try {
       // Cartoons: only Anime-Sama has them.
       const cartoon = isCartoonId(currentAnime.id);
-      let currentScraper = cartoon ? 'animesama' : 'vostfree';
-      let sources = await fetchFromScraper(currentScraper, lang);
-      
-      if (!cartoon && (!sources || sources.length === 0)) {
-        console.log('Vostfree failed, auto-falling back to arkanime');
-        currentScraper = 'arkanime';
-        sources = await fetchFromScraper('arkanime', lang);
+      // Usually ready already: the page found the show and prepared this episode in the background.
+      const found = await episodeSources(currentAnime, activeSeason, lang, Number(ep.episode_number), cartoon);
+      const sources = found.sources;
+      if (sources.length > 0 && found.lang !== lang && !isStale()) {
+        toast(`Aucune source en ${lang.toUpperCase()}, bascule automatique en ${found.lang.toUpperCase()}`);
       }
-      
-      if (!cartoon && (!sources || sources.length === 0)) {
-        console.log('Arkanime failed, auto-falling back to animesama');
-        currentScraper = 'animesama';
-        sources = await fetchFromScraper('animesama', lang);
-      }
-
-      // If still no sources found in requested lang, try automatic fallback to other lang
-      if (!sources || sources.length === 0) {
-        const otherLang: Lang = lang === 'vf' ? 'vostfr' : 'vf';
-        const scrapersToTry = cartoon ? ['animesama'] : ['vostfree', 'arkanime', 'animesama'];
-        for (const sName of scrapersToTry) {
-          const fallbackSources = await fetchFromScraper(sName, otherLang);
-          if (fallbackSources && fallbackSources.length > 0) {
-            sources = fallbackSources;
-            toast(`Aucune source en ${lang.toUpperCase()}, bascule automatique en ${otherLang.toUpperCase()}`);
-            break;
-          }
-        }
-      }
-
-      // Anime-Sama's main player read straight from its HLS stream: no third-party page, no ads.
-      if (sources && sources.length > 0) sources = await withDirectStreams(sources);
 
       if (isStale()) return;
       if (sources && sources.length > 0) {
@@ -362,6 +212,30 @@ function AnimeDetails({ id, autoPlay }: { id: string | null; autoPlay: boolean }
   const nextEpisode = playingEpisode
     ? episodeList.find((e) => e.episode_number === playingEpisode.episode_number + 1)
     : null;
+
+  // Before any click: find the show on the sources and list this season's episodes, then prepare
+  // the episode « Regarder / Reprendre » plays, so it starts without waiting. A short delay first:
+  // nothing is fetched for a page that is only passed through.
+  const firstEpisode = episodeList[0]?.episode_number;
+  useEffect(() => {
+    if (!anime || isLoadingEpisodes || firstEpisode == null) return;
+    const timer = setTimeout(() => {
+      const cartoon = isCartoonId(anime.id);
+      prefetchCatalog(anime, activeSeason, activeLang, cartoon);
+      const last = history.find((h) => h.id === anime.id && h.season === activeSeason);
+      prepareEpisode(anime, activeSeason, activeLang, Number(last?.episodeNumber ?? firstEpisode), cartoon);
+    }, 400);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anime, activeSeason, activeLang, isLoadingEpisodes, firstEpisode]);
+
+  // While an episode plays, the next one gets ready (« Épisode suivant » starts at once).
+  useEffect(() => {
+    if (!anime || !videoData || !nextEpisode) return;
+    const timer = setTimeout(() => prepareEpisode(anime, activeSeason, activeLang, Number(nextEpisode.episode_number), isCartoonId(anime.id)), 15_000);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anime, videoData, nextEpisode?.episode_number, activeSeason, activeLang]);
 
   // "Lecture" from the hero banner: resume the last watched episode, or start at episode 1.
   useEffect(() => {

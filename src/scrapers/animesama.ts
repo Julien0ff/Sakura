@@ -4,7 +4,7 @@ import { AnimeScraper, AnimeEpisode, ScraperInfo, VideoSource } from './types';
 export class AnimeSamaScraper implements AnimeScraper {
   info: ScraperInfo = {
     name: 'Anime-Sama',
-    baseUrl: 'https://anime-sama.to',
+    baseUrl: 'https://anime-sama.tv',
     lang: ['fr', 'vostfr'],
   };
 
@@ -276,10 +276,10 @@ export class AnimeSamaScraper implements AnimeScraper {
           if (u.startsWith('lien:')) {
             const lienId = u.slice(5);
             try {
-              const res = await fetch(`https://anime-sama.to/api/lien.php?j=${encodeURIComponent(jeton)}&l=${lienId}`, {
+              const res = await fetch(`https://anime-sama.tv/api/lien.php?j=${encodeURIComponent(jeton)}&l=${lienId}`, {
                 headers: {
                   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                  'Referer': seasonUrl || 'https://anime-sama.to/',
+                  'Referer': seasonUrl || 'https://anime-sama.tv/',
                   'Accept': 'application/json',
                 },
                 signal: AbortSignal.timeout(6000),

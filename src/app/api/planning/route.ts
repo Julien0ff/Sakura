@@ -4,7 +4,7 @@ import { buildResolveQuery, parisToEpoch, parsePlanning, readResolved, type Plan
 
 // Weekly VF / VOSTFR release planning (French times), parsed server-side from Anime-Sama and matched
 // to AniList here, so the calendar and the desktop app's notifications get AniList ids directly.
-const SOURCE = 'https://anime-sama.to/planning/';
+const SOURCE = 'https://anime-sama.tv/planning/';
 
 /** AniList caps query complexity at 500 (~13 per aliased search): batches of 25. */
 const BATCH = 25;

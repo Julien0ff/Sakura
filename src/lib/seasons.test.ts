@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchingSeason, isListedSeason, showTitle, pickShow, openingSeason, extraEntries } from './seasons.ts';
+import { matchingSeason, isListedSeason, showTitle, pickShow, openingSeason, extraEntries, seasonBreaks, splitSeasons, seasonSlice } from './seasons.ts';
 
 // TMDB « Assassination Classroom »: one show, two seasons.
 const seasons = [
@@ -106,4 +106,29 @@ test('extraEntries: several of a kind are numbered; spin-offs, music, manga and 
   ];
   assert.deepEqual(extraEntries(edges).map((e) => [e.id, e.label]), [[6, 'Film 1'], [7, 'Film 2']]);
   assert.deepEqual(extraEntries(undefined), []);
+});
+
+// TMDB « Oshi no Ko »: the 3 seasons in one (11 + 13 + 11 episodes, 2023 / 2024 / 2026).
+const weekly = (from: string, n: number) => Array.from({ length: n }, (_, i) => ({ air_date: new Date(Date.parse(from) + i * 7 * 86_400_000).toISOString().slice(0, 10) }));
+const oshi = [...weekly('2023-04-12', 11), ...weekly('2024-07-03', 13), ...weekly('2026-01-14', 11)].map((e, i) => ({ ...e, episode_number: i + 1 }));
+
+test('seasonBreaks: one TMDB season cut at the long pauses', () => {
+  assert.deepEqual(seasonBreaks(oshi), [0, 11, 24]);
+  const s = splitSeasons(oshi, [0, 11, 24]);
+  assert.deepEqual(s.map((x) => [x.season_number, x.episode_count, x.air_date]), [[1, 11, '2023-04-12'], [2, 13, '2024-07-03'], [3, 11, '2026-01-14']]);
+  // The AniList « Season 3 » entry opens on season 3.
+  assert.equal(openingSeason(s, { year: 2026, month: 1, day: 14 }), 3);
+});
+
+test('seasonSlice: episodes of one season, numbered from 1', () => {
+  const s3 = seasonSlice(oshi, [0, 11, 24], 3);
+  assert.equal(s3.length, 11);
+  assert.deepEqual([s3[0].episode_number, s3[0].air_date], [1, '2026-01-14']);
+  assert.deepEqual(seasonSlice(oshi, [0, 11, 24], 4), []);
+});
+
+test('seasonBreaks: a mid-season break, a lone late episode or unaired episodes stay in the season', () => {
+  assert.deepEqual(seasonBreaks([...weekly('2023-01-05', 12), ...weekly('2023-04-06', 12)]), [0]); // ~1 month off
+  assert.deepEqual(seasonBreaks([...weekly('2023-01-05', 12), ...weekly('2024-01-05', 1)]), [0]);
+  assert.deepEqual(seasonBreaks([...weekly('2023-01-05', 12), { air_date: null }, { air_date: null }]), [0]);
 });

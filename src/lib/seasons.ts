@@ -129,3 +129,45 @@ export function extraEntries(edges: ExtraEdge[] | null | undefined): ExtraEntry[
     };
   });
 }
+
+export type DatedEpisode = { air_date?: string | null };
+
+/** A pause this long between two episodes starts a new season (a mid-season break is ~1 month). */
+const SEASON_GAP_DAYS = 90;
+/** Smallest season: a lone late episode or special does not make one. */
+const MIN_SEASON_EPISODES = 4;
+
+/**
+ * TMDB sometimes keeps a whole show in one season (« Oshi no Ko »: 35 episodes in « Saison 1 »,
+ * while AniList, Anime-Sama and fans count 3 seasons). Index of each season's first episode, cut at
+ * the long pauses between broadcasts: [0, 11, 24] for Oshi no Ko, [0] when there is none.
+ */
+export function seasonBreaks(episodes: DatedEpisode[]): number[] {
+  const breaks = [0];
+  let prev: number | null = null;
+  episodes.forEach((e, i) => {
+    const at = e.air_date ? Date.parse(e.air_date) : NaN;
+    if (Number.isNaN(at)) return; // undated (not aired yet): stays in the current season
+    if (prev !== null && at - prev >= SEASON_GAP_DAYS * DAY && i - breaks[breaks.length - 1] >= MIN_SEASON_EPISODES) breaks.push(i);
+    prev = at;
+  });
+  // The last season must be long enough too, else it goes back into the previous one.
+  if (breaks.length > 1 && episodes.length - breaks[breaks.length - 1] < MIN_SEASON_EPISODES) breaks.pop();
+  return breaks;
+}
+
+/** The seasons made by `seasonBreaks`, shaped like TMDB's. */
+export function splitSeasons(episodes: DatedEpisode[], breaks: number[]) {
+  return breaks.map((start, i) => {
+    const end = breaks[i + 1] ?? episodes.length;
+    return { season_number: i + 1, name: `Saison ${i + 1}`, episode_count: end - start, air_date: episodes[start]?.air_date ?? null };
+  });
+}
+
+/** Episodes of one of those seasons, numbered from 1. */
+export function seasonSlice<T extends { episode_number: number }>(episodes: T[], breaks: number[], season: number): T[] {
+  const start = breaks[season - 1];
+  if (start === undefined) return [];
+  const end = breaks[season] ?? episodes.length;
+  return episodes.slice(start, end).map((e, i) => ({ ...e, episode_number: i + 1, season_number: season }));
+}

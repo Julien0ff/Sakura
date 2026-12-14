@@ -17,7 +17,7 @@ import { onEpisodeWatched } from '@/core/auto-track';
 import { PlayerOverlay, type PlayerSource } from '@/components/player/player-overlay';
 import { getSkipTimes } from '@/core/api/aniskip';
 import { useBack } from '@/lib/nav-history';
-import { extraEntries, isListedSeason, matchingSeason, openingSeason } from '@/lib/seasons';
+import { extraEntries, isListedSeason, matchingSeason, openingSeason, seasonBreaks, seasonSlice, splitSeasons } from '@/lib/seasons';
 import { useAmbientColor } from '@/lib/use-ambient-color';
 import { useExtractedColor } from '@/lib/extract-color';
 import { readableOn } from '@/lib/color';
@@ -302,13 +302,30 @@ function AnimeDetails({ id, autoPlay }: { id: string | null; autoPlay: boolean }
       
       const media = anilistData.Media;
       const tmdbData = await getTMDBDetails(media.title.english || media.title.romaji, media.seasonYear);
-      
+
+      // TMDB can keep every season in one (« Oshi no Ko »: 35 episodes in « Saison 1 »). When AniList
+      // knows other seasons, cut it at the long pauses between broadcasts.
+      let tmdbSeasons = tmdbData?.seasons;
+      let tmdbBreaks: number[] | null = null;
+      const hasOtherSeasons = media.relations?.edges?.some(
+        (e: any) => (e.relationType === 'SEQUEL' || e.relationType === 'PREQUEL') && ['TV', 'TV_SHORT', 'ONA'].includes(e.node?.format)
+      );
+      if (tmdbData?.type === 'tv' && tmdbSeasons?.length === 1 && hasOtherSeasons && (tmdbSeasons[0].episode_count ?? 0) > (media.episodes ?? 0)) {
+        const all = await getTMDBSeasonEpisodes(tmdbData.id, tmdbSeasons[0].season_number);
+        const breaks = seasonBreaks(all);
+        if (breaks.length > 1) {
+          tmdbBreaks = breaks;
+          tmdbSeasons = splitSeasons(all, breaks);
+        }
+      }
+
       return {
         ...media,
         tmdbId: tmdbData?.id,
         tmdbTitle: tmdbData?.title,
         tmdbDescription: tmdbData?.description,
-        tmdbSeasons: tmdbData?.seasons,
+        tmdbSeasons,
+        tmdbBreaks,
         imdbId: tmdbData?.imdbId,
       };
     },
@@ -325,8 +342,11 @@ function AnimeDetails({ id, autoPlay }: { id: string | null; autoPlay: boolean }
   }
 
   const { data: tmdbEpisodes, isLoading: isLoadingEpisodes } = useQuery({
-    queryKey: ['tmdbEpisodes', anime?.tmdbId, activeSeason],
-    queryFn: () => getTMDBSeasonEpisodes(anime.tmdbId, activeSeason),
+    queryKey: ['tmdbEpisodes', anime?.tmdbId, activeSeason, anime?.tmdbBreaks?.join()],
+    queryFn: async () =>
+      anime.tmdbBreaks
+        ? seasonSlice(await getTMDBSeasonEpisodes(anime.tmdbId, 1), anime.tmdbBreaks, activeSeason)
+        : getTMDBSeasonEpisodes(anime.tmdbId, activeSeason),
     enabled: !!anime?.tmdbId && !!activeSeason,
   });
 

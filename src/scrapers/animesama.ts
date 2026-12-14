@@ -1,5 +1,9 @@
 import * as cheerio from 'cheerio';
 import { AnimeScraper, AnimeEpisode, ScraperInfo, VideoSource } from './types';
+import { followDomain } from './domain';
+
+/** Anime-Sama's address: it moves (.to → .tv in December 2026), followed automatically. */
+export const animeSamaDomain = followDomain('https://anime-sama.tv', /https?:\/\/(?:www\.)?anime-sama\.[a-z]{2,}/);
 
 export class AnimeSamaScraper implements AnimeScraper {
   info: ScraperInfo = {
@@ -18,8 +22,15 @@ export class AnimeSamaScraper implements AnimeScraper {
 
   async search(query: string) {
     try {
-      const url = `${this.info.baseUrl}/catalogue/fragment.php?search=${encodeURIComponent(query)}`;
-      const response = await fetch(url, { headers: this.getHeaders() });
+      let base = await animeSamaDomain.origin();
+      const searchAt = (b: string) => fetch(`${b}/catalogue/fragment.php?search=${encodeURIComponent(query)}`, { headers: this.getHeaders(`${b}/catalogue/`) });
+      let response = await searchAt(base);
+      // Sent elsewhere or refused: the site may have just moved.
+      if (response.redirected || !response.ok) {
+        const moved = await animeSamaDomain.recheck();
+        if (moved !== base) response = await searchAt((base = moved));
+      }
+      this.info.baseUrl = base;
       const data = await response.json();
       
       if (!data || !data.liste) return [];
@@ -35,7 +46,7 @@ export class AnimeSamaScraper implements AnimeScraper {
         
         if (title && href) {
           if (!href.startsWith('http')) {
-            href = `${this.info.baseUrl}${href.startsWith('/') ? '' : '/'}${href}`;
+            href = `${base}${href.startsWith('/') ? '' : '/'}${href}`;
           }
           results.push({
             title: title.trim(),
@@ -77,6 +88,8 @@ export class AnimeSamaScraper implements AnimeScraper {
 
   async getEpisodes(animeUrl: string, lang: 'vf' | 'vostfr' = 'vostfr', season?: number, title?: string): Promise<AnimeEpisode[]> {
     try {
+      await animeSamaDomain.origin();
+      animeUrl = animeSamaDomain.rewrite(animeUrl);
       const response = await fetch(animeUrl, { headers: this.getHeaders(animeUrl) });
       const html = await response.text();
 
@@ -270,16 +283,18 @@ export class AnimeSamaScraper implements AnimeScraper {
         players = [episodeUrl];
       }
 
+      const base = await animeSamaDomain.origin();
+      if (seasonUrl) seasonUrl = animeSamaDomain.rewrite(seasonUrl);
       // Resolve any lien:XXXXX tokens to their final host URLs
       const resolvedUrls = await Promise.all(
         players.map(async (u) => {
           if (u.startsWith('lien:')) {
             const lienId = u.slice(5);
             try {
-              const res = await fetch(`https://anime-sama.tv/api/lien.php?j=${encodeURIComponent(jeton)}&l=${lienId}`, {
+              const res = await fetch(`${base}/api/lien.php?j=${encodeURIComponent(jeton)}&l=${lienId}`, {
                 headers: {
                   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                  'Referer': seasonUrl || 'https://anime-sama.tv/',
+                  'Referer': seasonUrl || `${base}/`,
                   'Accept': 'application/json',
                 },
                 signal: AbortSignal.timeout(6000),

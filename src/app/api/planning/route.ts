@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import { ANILIST_API_URL } from '@/core/api/anilist';
+import { animeSamaDomain } from '@/scrapers/animesama';
 import { buildResolveQuery, parisToEpoch, parsePlanning, readResolved, type PlanningItem, type ResolvedMedia } from '@/lib/planning';
 
 // Weekly VF / VOSTFR release planning (French times), parsed server-side from Anime-Sama and matched
 // to AniList here, so the calendar and the desktop app's notifications get AniList ids directly.
-const SOURCE = 'https://anime-sama.tv/planning/';
 
 /** AniList caps query complexity at 500 (~13 per aliased search): batches of 25. */
 const BATCH = 25;
@@ -32,7 +32,7 @@ async function resolveBatch(titles: string[]): Promise<Map<string, ResolvedMedia
 
 export async function GET() {
   try {
-    const res = await fetch(SOURCE, {
+    const res = await fetch(`${await animeSamaDomain.origin()}/planning/`, {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SAKURA)', Accept: 'text/html' },
       next: { revalidate: 60 * 30 },
     });

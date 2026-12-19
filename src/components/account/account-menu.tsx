@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
 import { isApp } from '@/lib/desktop';
-import { AppIcon, LogOut, Settings, Share2, UserRound, CircleUserRound } from '@/components/ui/icons';
+import { AppIcon, Clock, LogOut, Settings, Share2, UserRound, CircleUserRound } from '@/components/ui/icons';
 import { Popover } from '@/components/ui/popover';
 import { Avatar } from '@/components/account/avatar';
 import { DiscordIcon, GoogleIcon } from '@/components/account/provider-icons';
@@ -124,6 +124,9 @@ export function AccountMenu({ placement }: { placement: 'mobile' | 'sidebar' }) 
                   <AppIcon className="w-4 h-4" /> Application
                 </Link>
               )}
+              <Link href="/stats" onClick={close} className={item}>
+                <Clock className="w-4 h-4" /> Statistiques
+              </Link>
               <Link href="/settings" onClick={close} className={item}>
                 <Settings className="w-4 h-4" /> Paramètres
               </Link>
@@ -170,6 +173,9 @@ export function AccountMenu({ placement }: { placement: 'mobile' | 'sidebar' }) 
                   <AppIcon className="w-4 h-4" /> Application
                 </Link>
               )}
+              <Link href="/stats" onClick={close} className={item}>
+                <Clock className="w-4 h-4" /> Statistiques
+              </Link>
               <Link href="/settings" onClick={close} className={item}>
                 <Settings className="w-4 h-4" /> Paramètres
               </Link>

@@ -21,6 +21,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-19',
+    date: '19 décembre 2026',
+    title: 'Vos statistiques et votre replay',
+    banner: '/banner-news.png',
+    features: [
+      { text: 'Statistiques : votre temps de visionnage par jour ou par mois, vos animes les plus regardés, votre record et votre plus longue série de jours (menu du compte ou Historique).' },
+      { text: 'Replay : votre année d’animes en quelques écrans, avec une image à partager. Il sort chaque année le 20 décembre.' },
+      { text: 'Android TV : un APK 5 fois plus léger, fait pour la TV (page Application).' },
+    ],
+    fixes: [
+      { text: 'Android TV : « Application non installée » sur les TV qui ont peu de place libre. Prenez l’APK pour TV et gardez environ 1 Go libre.' },
+    ],
+  },
+  {
     id: '2026-12-11',
     date: '11 décembre 2026',
     title: 'SAKURA arrive sur la TV',

@@ -22,6 +22,9 @@ export default function HistoryPage() {
             <Clock className="w-8 h-8 text-sakura" />
             Historique
           </h1>
+          <Link href="/stats" className="ml-auto shrink-0 flex items-center h-9 px-3.5 rounded-full bg-white/10 text-white hover:bg-white/15 transition-colors text-xs font-semibold">
+            Statistiques
+          </Link>
           {hydrated && history.length > 0 && (
             <button
               onClick={() => {

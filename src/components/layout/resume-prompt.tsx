@@ -64,8 +64,8 @@ export function ResumePrompt() {
     ratio >= 0.03 &&
     ratio < 0.9 &&
     launchedAt - Math.max(progress.updatedAt, last.watchedAt) < MAX_AGE_MS;
-  // Already on an anime page (or in the player): the page offers it itself.
-  const onAnimePage = pathname === '/anime';
+  // Already on an anime page (or in the player): the page offers it itself. The replay is full screen.
+  const onAnimePage = pathname === '/anime' || pathname === '/replay';
 
   useEffect(() => {
     if (phase !== 'waiting' || !ready || !resumable || onAnimePage) return;

@@ -153,6 +153,15 @@ Secrets GitHub : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS` (`sakura`), `AND
 
 Compiler Android en local demande le NDK Android et Java 17 ou 21 (`npx tauri android init`, puis `npx tauri android dev`). iPhone : uniquement sur macOS (Xcode).
 
+## TV Samsung (Tizen)
+
+`tizen/app` est une petite app qui ouvre le site en plein écran ; le Mode TV s'active tout seul. Samsung n'accepte que des apps signées pour une TV précise : pas de fichier commun à télécharger.
+
+1. Installez [Tizen Studio](https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/installing-tv-sdk.html), avec « Samsung Certificate Extension » et « TV Extensions » dans le Package Manager.
+2. Sur la TV : Apps, tapez `12345`, activez le mode développeur avec l'adresse IP du PC, puis redémarrez la TV.
+3. Connectez la TV (`sdb connect <IP de la TV>:26101`), puis créez un certificat **Samsung** de type TV dans le Certificate Manager (compte Samsung ; la TV est ajoutée par son DUID).
+4. `tizen/install.sh <IP de la TV> <nom du profil de certificat>`
+
 ## Structure
 
 ```

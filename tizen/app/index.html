@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SAKURA</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  img { width: 200px; border-radius: 44px; }
+  p { font-size: 34px; margin-top: 40px; }
+</style>
+</head>
+<body>
+<img src="icon.png" alt="SAKURA">
+<p id="msg"></p>
+<script>
+  // Old syntax on purpose: this page must run on every Tizen version.
+  // replace(): « Retour » on the site's home page doesn't come back here.
+  var msg = document.getElementById('msg');
+  function start() {
+    if (navigator.onLine === false) {
+      msg.textContent = 'Pas de connexion Internet. Nouvel essai…';
+      setTimeout(start, 3000);
+      return;
+    }
+    msg.textContent = '';
+    location.replace('https://sakura.thefoxy.me/');
+  }
+  start();
+</script>
+</body>
+</html>

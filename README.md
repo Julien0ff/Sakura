@@ -139,6 +139,7 @@ L'app de dev a son propre identifiant : elle ne se mélange pas avec l'app insta
 Même projet Tauri que l'app desktop. Les projets natifs (`src-tauri/gen/android`, `src-tauri/gen/apple`) sont générés par GitHub Actions (`.github/workflows/mobile-release.yml`) à chaque release `app-v*`, qui ajoute à la release :
 
 - `SAKURA_<version>_android.apk` (signé avec la clé du projet) ;
+- `SAKURA_<version>_android-tv.apk` (la même app en ARM 32 bits seulement, environ 4 fois plus légère : l'APK complet échoue avec « Application non installée » sur les TV qui ont peu de stockage libre) ;
 - `SAKURA_<version>_ios.ipa` (non signé : à installer avec AltStore ou SideStore, qui le signent avec un compte Apple gratuit).
 
 **Clé Android (une seule fois, à conserver : sans elle aucune mise à jour n'est acceptée par Android)** :

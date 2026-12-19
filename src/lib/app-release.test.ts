@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { altstoreSource, detectPlatform, isNewerVersion, readRelease, releaseAssetNames } from './app-release.ts';
+import { altstoreSource, androidApk, detectPlatform, isNewerVersion, readRelease, releaseAssetNames } from './app-release.ts';
 import { lastCompleteTag } from './app-release.ts';
 
 test('detectPlatform from the user agent', () => {
@@ -59,13 +59,14 @@ test('releaseAssetNames: the installers CI publishes for a version', () => {
     'SAKURA_0.4.0_amd64.deb',
     'SAKURA-0.4.0-1.x86_64.rpm',
     'SAKURA_0.4.0_android.apk',
+    'SAKURA_0.4.0_android-tv.apk',
     'SAKURA_0.4.0_ios.ipa',
   ]);
   // Every name is recognised by readRelease, one per platform kind.
   const r = readRelease([{ tag_name: 'app-v0.4.0', draft: false, prerelease: false, published_at: null, html_url: 'h', body: '', assets: names.map(asset) }])!;
   assert.equal(r.downloads.windows?.length, 2);
   assert.equal(r.downloads.linux?.length, 3);
-  assert.equal(r.downloads.android?.length, 1);
+  assert.equal(r.downloads.android?.length, 2);
   assert.equal(r.downloads.ios?.length, 1);
 });
 
@@ -111,4 +112,29 @@ test('lastCompleteTag: newest published release that already has its latest.json
   assert.equal(lastCompleteTag(releases), 'app-v0.5.1');
   assert.equal(lastCompleteTag(releases.slice(0, 2)), null);
   assert.equal(lastCompleteTag('not a list'), null);
+});
+
+test('TV .apk: offered after the phone one, whatever the order of the files', () => {
+  const file = (name: string, size: number) => ({ name, browser_download_url: `https://x/${name}`, size });
+  const r = readRelease([
+    {
+      tag_name: 'app-v0.7.0', draft: false, prerelease: false, published_at: null, html_url: 'https://x', body: null,
+      assets: [file('SAKURA_0.7.0_android-tv.apk', 20), file('SAKURA_0.7.0_android.apk', 98)],
+    },
+  ])!;
+  assert.deepEqual(r.downloads.android?.map((d) => d.label), ['APK', 'APK pour TV (léger)']);
+  assert.equal(androidApk(r, false)?.size, 98);
+  assert.equal(androidApk(r, true)?.size, 20);
+  assert.ok(releaseAssetNames('0.7.0').includes('SAKURA_0.7.0_android-tv.apk'));
+});
+
+test('TV without a TV .apk in the release: the phone one (it runs on TVs too)', () => {
+  const r = readRelease([
+    {
+      tag_name: 'app-v0.6.0', draft: false, prerelease: false, published_at: null, html_url: 'https://x', body: null,
+      assets: [{ name: 'SAKURA_0.6.0_android.apk', browser_download_url: 'https://x/a', size: 98 }],
+    },
+  ]);
+  assert.equal(androidApk(r, true)?.size, 98);
+  assert.equal(androidApk(null, true), null);
 });

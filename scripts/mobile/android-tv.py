@@ -23,17 +23,18 @@ def fail(msg: str) -> None:
 def manifest(app: Path) -> None:
     path = app / "src/main/AndroidManifest.xml"
     text = path.read_text()
-    if "LEANBACK_LAUNCHER" in text:
-        return
-    features = (
-        '    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />\n'
-        '    <uses-feature android:name="android.hardware.faketouch" android:required="false" />\n'
-        '    <uses-feature android:name="android.software.leanback" android:required="false" />\n'
+    # Tauri's own template already has LEANBACK_LAUNCHER and the leanback feature (no banner, touch
+    # screen still required): each piece is checked on its own.
+    features = "".join(
+        f'    <uses-feature android:name="{name}" android:required="false" />\n'
+        for name in ("android.hardware.touchscreen", "android.hardware.faketouch", "android.software.leanback")
+        if f'android:name="{name}"' not in text
     )
     i = text.find("<application")
     if i < 0:
         fail("AndroidManifest.xml : balise <application> introuvable")
-    text = text[:i] + features.lstrip() + "    " + text[i:]
+    if features:
+        text = text[:i] + features.lstrip() + "    " + text[i:]
 
     app_tag = re.search(r"<application\b[^>]*>", text, re.S)
     if not app_tag:
@@ -42,14 +43,15 @@ def manifest(app: Path) -> None:
         text = text.replace(app_tag.group(0), app_tag.group(0).replace("<application", '<application\n        android:banner="@drawable/tv_banner"', 1), 1)
 
     # The launcher intent-filter of MainActivity also gets the TV home screen category.
-    launcher = re.search(r"<category\s+android:name=\"android\.intent\.category\.LAUNCHER\"\s*/>", text)
-    if not launcher:
-        fail("AndroidManifest.xml : catégorie LAUNCHER introuvable")
-    text = text.replace(
-        launcher.group(0),
-        launcher.group(0) + '\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />',
-        1,
-    )
+    if "LEANBACK_LAUNCHER" not in text:
+        launcher = re.search(r"<category\s+android:name=\"android\.intent\.category\.LAUNCHER\"\s*/>", text)
+        if not launcher:
+            fail("AndroidManifest.xml : catégorie LAUNCHER introuvable")
+        text = text.replace(
+            launcher.group(0),
+            launcher.group(0) + '\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />',
+            1,
+        )
     path.write_text(text)
 
 

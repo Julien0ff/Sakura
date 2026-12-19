@@ -42,6 +42,9 @@ export interface AppRelease {
   downloads: Partial<Record<'windows' | 'linux' | 'android' | 'ios', Download[]>>;
 }
 
+/** Android TV: one architecture instead of four (mobile-release.yml), small enough for a TV's storage. */
+const TV_APK = /-tv\.apk$/i;
+
 /** Installer kinds, in the order they're offered (first = main button). */
 const KINDS: { platform: 'windows' | 'linux' | 'android' | 'ios'; test: RegExp; label: string }[] = [
   { platform: 'windows', test: /-setup\.exe$/i, label: 'Installateur (.exe)' },
@@ -49,7 +52,8 @@ const KINDS: { platform: 'windows' | 'linux' | 'android' | 'ios'; test: RegExp; 
   { platform: 'linux', test: /\.AppImage$/i, label: 'AppImage' },
   { platform: 'linux', test: /\.deb$/i, label: 'Debian / Ubuntu (.deb)' },
   { platform: 'linux', test: /\.rpm$/i, label: 'Fedora / openSUSE (.rpm)' },
-  { platform: 'android', test: /\.apk$/i, label: 'APK' },
+  { platform: 'android', test: /(?<!-tv)\.apk$/i, label: 'APK' },
+  { platform: 'android', test: TV_APK, label: 'APK pour TV (léger)' },
   { platform: 'ios', test: /\.ipa$/i, label: 'IPA (AltStore / SideStore)' },
 ];
 
@@ -75,6 +79,12 @@ export function readRelease(releases: GhRelease[]): AppRelease | null {
   };
 }
 
+/** The .apk for this device: on a TV the light one when the release has it, else the phone one. */
+export function androidApk(release: AppRelease | null, tv: boolean): Download | null {
+  const list = release?.downloads.android ?? [];
+  return (tv ? list.find((d) => TV_APK.test(d.url)) : undefined) ?? list[0] ?? null;
+}
+
 /**
  * File names the release workflows attach for a version (desktop: tauri-action, mobile:
  * mobile-release.yml). Used when GitHub's API is rate-limited: the files are then checked one by one.
@@ -87,6 +97,7 @@ export function releaseAssetNames(version: string): string[] {
     `SAKURA_${version}_amd64.deb`,
     `SAKURA-${version}-1.x86_64.rpm`,
     `SAKURA_${version}_android.apk`,
+    `SAKURA_${version}_android-tv.apk`,
     `SAKURA_${version}_ios.ipa`,
   ];
 }

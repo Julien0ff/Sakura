@@ -4,8 +4,9 @@
 import { useSyncExternalStore } from 'react';
 import { AppIcon, Apple, ArrowDown, Bell, Beta, CodeIcon, Phone, Sparkles, Check } from '@/components/ui/icons';
 import { DiscordIcon } from '@/components/account/provider-icons';
-import { ADD_SOURCE_LINKS, detectPlatform, type AppRelease, type Download, type Platform } from '@/lib/app-release';
+import { ADD_SOURCE_LINKS, androidApk, detectPlatform, type AppRelease, type Download, type Platform } from '@/lib/app-release';
 import { isApp } from '@/lib/desktop';
+import { isTvDevice } from '@/lib/tv-mode';
 import { haptic } from '@/lib/haptics';
 
 const noop = () => () => {};
@@ -97,13 +98,18 @@ function ForYou({ platform, release }: { platform: Platform; release: AppRelease
     );
   }
   if (platform === 'android') {
-    const apk = release?.downloads.android?.[0];
+    // Browser only: the server renders « unknown ».
+    const tv = isTvDevice();
+    const apk = androidApk(release, tv);
     return apk ? (
       <div className="flex flex-col gap-3">
-        <DownloadButton d={apk} primary platform="Android" />
+        <DownloadButton d={apk} primary platform={tv ? 'Android TV' : 'Android'} />
         <p className="text-[13px] text-[#8E8E93] flex items-center gap-2">
           <BetaBadge /> Autorisez l’installation depuis votre navigateur si Android le demande.
         </p>
+        {tv && (
+          <p className="text-[13px] text-[#8E8E93]">« Application non installée » ? La TV manque de place : gardez au moins 1 Go de stockage libre, puis réessayez.</p>
+        )}
       </div>
     ) : (
       <ComingSoon name="Android" />

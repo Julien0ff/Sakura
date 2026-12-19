@@ -1,26 +1,25 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element -- AniList / TMDB covers */
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
+import { Bar, CountUp, Letters, Rise, posterDrop, screenMotion } from '@/components/replay/motion';
+import { ReplayBackdrop } from '@/components/replay/petals';
+import { ShareSheet } from '@/components/replay/share-sheet';
 import { ArrowLeft, Share2, X } from '@/components/ui/icons';
-import { toast } from '@/components/ui/toast';
+import { useAuth } from '@/core/auth';
 import { useAnimeInfo, useWatchStats, type AnimeInfo } from '@/core/use-watch-stats';
 import { haptic } from '@/lib/haptics';
-import { drawReplayCard } from '@/lib/replay-card';
+import { hashSeed, persona, replaySeed, replayStyle, type Ground } from '@/lib/replay-style';
 import { dayPart, formatWatchTime, inYear, latestReplayYear, replayOpensAt, summarize, type Summary } from '@/lib/watch-stats';
 
 const dayFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 const dateFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
-const PART = {
-  matin: ['Le matin', 'Un épisode avec le petit-déjeuner.'],
-  'après-midi': ['L’après-midi', 'Les meilleures pauses durent 24 minutes.'],
-  soir: ['Le soir', 'La journée se finit sur un générique.'],
-  nuit: ['La nuit', '« Encore un et je dors. »'],
-} as const;
+const PART_NAME = { matin: 'Le matin', 'après-midi': 'L’après-midi', soir: 'Le soir', nuit: 'La nuit' } as const;
 
 /** Genres weighted by the time spent on each anime. */
 function topGenres(s: Summary, info: Record<number, AnimeInfo>): string[] {
@@ -35,6 +34,7 @@ export function Replay() {
   const latest = latestReplayYear(now);
   const asked = Number(params.get('annee')) || latest;
   const { ready, episodes } = useWatchStats();
+  const { user } = useAuth();
 
   if (asked > latest) {
     return <Message title={`Le replay ${asked} n’est pas encore prêt.`} text={`Rendez-vous le ${dateFmt.format(replayOpensAt(asked))}.`} />;
@@ -49,72 +49,87 @@ export function Replay() {
       <Message title={`Pas de replay ${asked}.`} text="Aucun épisode regardé cette année-là. Connectez-vous si vous regardez sur un autre appareil." />
     );
   }
-  return <Story year={asked} summary={summarize(list)} />;
+  return (
+    <MotionConfig reducedMotion="user">
+      <Story year={asked} summary={summarize(list)} seed={replaySeed(user?.id, asked, list[0])} />
+    </MotionConfig>
+  );
 }
 
 function Message({ title, text }: { title: string; text: string }) {
   return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center bg-gradient-to-b from-[#5A1735] to-black">
-      <h1 className="text-[26px] font-bold text-white text-balance">{title}</h1>
-      <p className="text-[#E5E5EA] text-balance">{text}</p>
-      <Link href="/stats" data-tv-autofocus className="mt-5 h-11 px-5 inline-flex items-center rounded-full bg-white text-black font-semibold">
+    <main className="fixed inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center bg-[#5C1636] text-[#FFE9F0]">
+      <ReplayBackdrop screen={0} direction={1} color="#FF9DBF" />
+      <h1 className="relative text-[26px] font-bold text-balance">{title}</h1>
+      <p className="relative text-balance">{text}</p>
+      <Link href="/stats" data-tv-autofocus className="relative mt-5 h-11 px-5 inline-flex items-center rounded-full bg-[#FFE9F0] text-[#5C1636] font-semibold">
         Voir mes statistiques
       </Link>
-    </div>
+    </main>
   );
 }
 
-const big = 'text-[clamp(64px,19vw,190px)] leading-[0.9] text-white';
+const big = 'text-[clamp(72px,21vw,210px)] leading-[0.9]';
 /** Words (« Science-fiction ») are longer than figures. */
-const bigWord = 'text-[clamp(48px,14vw,150px)] leading-[0.9] text-white';
-const impact = { fontFamily: 'var(--font-impact)' };
-const lead = 'text-[20px] md:text-[28px] font-semibold text-white/85 text-balance';
+const bigWord = 'text-[clamp(52px,15vw,160px)] leading-[0.9]';
+const lead = 'text-[20px] md:text-[28px] font-semibold text-balance';
 
-function Story({ year, summary: s }: { year: number; summary: Summary }) {
+function Story({ year, summary: s, seed }: { year: number; summary: Summary; seed: string }) {
   const router = useRouter();
-  const [index, setIndex] = useState(0);
+  const { profile } = useAuth();
+  const reduced = useReducedMotion();
+  const [{ index, from, direction, origin }, setPlace] = useState({ index: 0, from: 0, direction: 1 as 1 | -1, origin: '50% 100%' });
+  const [sharing, setSharing] = useState(false);
   const { info, loading } = useAnimeInfo(s.anime.map((a) => a.animeId));
   const top = s.anime.slice(0, 5);
   const first = info[top[0].animeId];
   const genres = topGenres(s, info);
-  const part = PART[dayPart(s.hours)];
+  const part = dayPart(s.hours);
+  const style = replayStyle(seed, s, part);
+  const who = persona(s, part);
+  const t = style.text;
 
-  const slides: { key: string; from: string; body: React.ReactNode }[] = [
+  const slides: { key: string; body: (c: Ground) => React.ReactNode }[] = [
     {
       key: 'intro',
-      from: '#C23B70',
-      body: (
+      body: (c) => (
         <>
-          <p className={lead}>Votre année sur SAKURA</p>
-          <h1 className={big} style={impact}>
-            Replay {year}
+          <Rise className={lead}>{t.intro}</Rise>
+          <h1 style={{ color: c.accent }}>
+            <Letters text={`Replay ${year}`} className={big} />
           </h1>
+          {profile?.username && <Rise className={lead}>@{profile.username}</Rise>}
         </>
       ),
     },
     {
       key: 'time',
-      from: '#A8327F',
-      body: (
+      body: (c) => (
         <>
-          <p className={lead}>Vous avez passé</p>
-          <p className={big} style={impact}>{formatWatchTime(s.seconds)}</p>
-          <p className={lead}>devant {plural(s.episodes, 'épisode')}.</p>
+          <Rise className={lead}>{t.timeBefore}</Rise>
+          <p style={{ color: c.accent }}>
+            <CountUp value={s.seconds} format={formatWatchTime} className={big} />
+          </p>
+          <Rise className={lead}>
+            {plural(s.episodes, 'épisode')}. {t.timeAfter}
+          </Rise>
         </>
       ),
     },
     {
       key: 'first',
-      // Cover colors can be very light: darkened so the white text stays readable.
-      from: first?.color ? `color-mix(in srgb, ${first.color} 50%, #14060D)` : '#8A3FB0',
-      body: (
+      body: (c) => (
         <>
-          <p className={lead}>L’anime de votre année</p>
-          {first?.cover && <img src={first.cover} alt="" className="h-[38vh] max-h-[460px] aspect-[2/3] object-cover rounded-3xl shadow-2xl shadow-black/60" />}
-          <h2 className="text-[32px] md:text-[52px] font-bold leading-tight text-white text-balance line-clamp-3">{first?.title ?? '…'}</h2>
-          <p className={lead}>
+          <Rise className={lead}>{t.first}</Rise>
+          <motion.div variants={posterDrop} className="h-[40vh] max-h-[480px] aspect-[2/3] rounded-3xl overflow-hidden shadow-2xl shadow-black/40" style={{ backgroundColor: c.accent }}>
+            {first?.cover && <img src={first.cover} alt="" className="w-full h-full object-cover" />}
+          </motion.div>
+          <Rise>
+            <h2 className="text-[32px] md:text-[52px] font-bold leading-tight text-balance line-clamp-3">{first?.title ?? '…'}</h2>
+          </Rise>
+          <Rise className={lead}>
             {formatWatchTime(top[0].seconds)} · {plural(top[0].episodes, 'épisode')}
-          </p>
+          </Rise>
         </>
       ),
     },
@@ -122,22 +137,34 @@ function Story({ year, summary: s }: { year: number; summary: Summary }) {
       ? [
           {
             key: 'top',
-            from: '#5B45B8',
-            body: (
+            body: (c: Ground) => (
               <>
-                <h2 className={lead}>Vos {top.length} animes les plus regardés</h2>
-                <ol className="w-full max-w-xl space-y-3 text-left">
+                <Rise>
+                  <h2 className={lead}>{t.top}</h2>
+                </Rise>
+                <ol className="w-full max-w-xl space-y-3 md:space-y-4 text-left">
                   {top.map((a, i) => (
-                    <li key={a.animeId} className="flex items-center gap-4">
-                      <span className="w-8 text-[40px] leading-none text-white" style={impact}>{i + 1}</span>
-                      <span className="w-12 md:w-14 aspect-[2/3] shrink-0 rounded-lg overflow-hidden bg-white/10">
+                    <motion.li
+                      key={a.animeId}
+                      className="flex items-center gap-4"
+                      variants={{ hidden: { opacity: 0, x: 60 }, shown: { opacity: 1, x: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } } }}
+                    >
+                      <span className="w-8 text-[44px] leading-none" style={{ fontFamily: 'var(--font-impact)', color: c.accent }}>
+                        {i + 1}
+                      </span>
+                      <span className="w-12 md:w-14 aspect-[2/3] shrink-0 rounded-lg overflow-hidden" style={{ backgroundColor: c.accent }}>
                         {info[a.animeId]?.cover && <img src={info[a.animeId].cover!} alt="" className="w-full h-full object-cover" />}
                       </span>
-                      <span className="min-w-0">
-                        <span className="block text-[17px] md:text-[20px] font-semibold text-white truncate">{info[a.animeId]?.title ?? '…'}</span>
-                        <span className="block text-[14px] text-white/75">{formatWatchTime(a.seconds)}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline justify-between gap-3">
+                          <span className="text-[17px] md:text-[20px] font-semibold truncate">{info[a.animeId]?.title ?? '…'}</span>
+                          <span className="shrink-0 text-[14px] md:text-[16px] tabular-nums">{formatWatchTime(a.seconds)}</span>
+                        </span>
+                        <span className="mt-2 block">
+                          <Bar ratio={a.seconds / top[0].seconds} color={c.accent} />
+                        </span>
                       </span>
-                    </li>
+                    </motion.li>
                   ))}
                 </ol>
               </>
@@ -149,12 +176,13 @@ function Story({ year, summary: s }: { year: number; summary: Summary }) {
       ? [
           {
             key: 'genres',
-            from: '#2F5FB3',
-            body: (
+            body: (c: Ground) => (
               <>
-                <p className={lead}>Votre genre, c’est</p>
-                <p className={bigWord} style={impact}>{genres[0]}</p>
-                {genres.length > 1 && <p className={lead}>puis {genres.slice(1).join(' et ')}.</p>}
+                <Rise className={lead}>{t.genre}</Rise>
+                <p style={{ color: c.accent }}>
+                  <Letters text={genres[0]} className={bigWord} />
+                </p>
+                {genres.length > 1 && <Rise className={lead}>puis {genres.slice(1).join(' et ')}.</Rise>}
               </>
             ),
           },
@@ -162,59 +190,78 @@ function Story({ year, summary: s }: { year: number; summary: Summary }) {
       : []),
     {
       key: 'moment',
-      from: '#1F6F78',
-      body: (
+      body: (c) => (
         <>
-          <p className={lead}>Votre moment préféré</p>
-          <p className={bigWord} style={impact}>{part[0]}</p>
-          <p className={lead}>{part[1]}</p>
+          <Rise className={lead}>Votre moment préféré</Rise>
+          <p style={{ color: c.accent }}>
+            <Letters text={PART_NAME[part]} className={bigWord} />
+          </p>
+          <HoursChart hours={s.hours} ground={c} />
+          <Rise className={lead}>{t.moment}</Rise>
         </>
       ),
     },
     {
       key: 'record',
-      from: '#A8552B',
-      body: (
+      body: (c) => (
         <>
-          <p className={lead}>Votre plus grosse journée</p>
-          <p className={big} style={impact}>{formatWatchTime(s.bestDay!.seconds)}</p>
-          <p className={lead}>
-            le {dayFmt.format(s.bestDay!.at)}, avec {plural(s.bestDay!.episodes, 'épisode')}.
+          <Rise className={lead}>{t.record}</Rise>
+          <p style={{ color: c.accent }}>
+            <CountUp value={s.bestDay!.seconds} format={formatWatchTime} className={big} />
           </p>
-          {s.streak > 1 && <p className={lead}>Votre plus longue série : {s.streak} jours d’affilée.</p>}
+          <Rise className={lead}>
+            Le {dayFmt.format(s.bestDay!.at)}, avec {plural(s.bestDay!.episodes, 'épisode')}.
+          </Rise>
+          {s.streak > 1 && <Rise className={lead}>Votre plus longue série : {s.streak} jours d’affilée.</Rise>}
+        </>
+      ),
+    },
+    {
+      key: 'persona',
+      body: (c) => (
+        <>
+          <Rise className={lead}>Votre profil {year}</Rise>
+          <p style={{ color: c.accent }}>
+            <Letters text={who.name} className={bigWord} />
+          </p>
+          <Rise className={lead}>{who.why}</Rise>
         </>
       ),
     },
     {
       key: 'end',
-      from: '#C23B70',
-      body: (
+      body: (c) => (
         <>
-          <h2 className="text-[clamp(44px,11vw,96px)] leading-none text-white" style={impact}>Votre année {year}</h2>
-          <dl className="w-full max-w-md grid grid-cols-2 gap-3 text-left">
+          <h2 style={{ color: c.accent }}>
+            <Letters text={`${t.end} ${year}`.replace(/^(À l’année prochaine|Générique de fin) \d+$/, '$1')} className="text-[clamp(48px,12vw,110px)] leading-none" />
+          </h2>
+          <dl className="w-full max-w-lg grid grid-cols-2 gap-x-8 gap-y-5 text-left">
             {[
               [formatWatchTime(s.seconds), 'devant des animes'],
               [String(s.episodes), s.episodes > 1 ? 'épisodes' : 'épisode'],
               [String(s.anime.length), s.anime.length > 1 ? 'animes différents' : 'anime'],
               [plural(s.activeDays, 'jour'), 'avec au moins un épisode'],
             ].map(([v, l]) => (
-              <div key={l} className="flex flex-col-reverse rounded-2xl bg-black/25 p-4">
-                <dt className="text-[13px] text-white/80">{l}</dt>
-                <dd className="text-[24px] font-bold text-white">{v}</dd>
-              </div>
+              <Rise key={l} className="flex flex-col-reverse justify-end">
+                <dt className="text-[14px] md:text-[16px]">{l}</dt>
+                <dd className="text-[28px] md:text-[36px] font-bold leading-tight">{v}</dd>
+              </Rise>
             ))}
           </dl>
-          <ShareButton
-            getCard={() => ({
-              year,
-              time: formatWatchTime(s.seconds),
-              episodes: s.episodes,
-              streak: s.streak,
-              genre: genres[0] ?? null,
-              top: top.map((a) => info[a.animeId]?.title).filter((t): t is string => !!t),
-            })}
-            disabled={loading}
-          />
+          <Rise className="tv:hidden!">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                haptic('selection');
+                setSharing(true);
+              }}
+              className="h-12 px-6 rounded-full font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 active:scale-95 transition-transform"
+              style={{ backgroundColor: c.accent, color: c.bg }}
+            >
+              <Share2 className="w-4 h-4" /> Partager en image
+            </button>
+          </Rise>
         </>
       ),
     },
@@ -222,16 +269,25 @@ function Story({ year, summary: s }: { year: number; summary: Summary }) {
   // Genres arrive after the first render and add a screen.
   const at = Math.min(index, slides.length - 1);
   const last = at === slides.length - 1;
+  const slide = slides[at];
+  const ground = style.ground(at);
 
-  const go = (d: 1 | -1) => {
+  /** The next color spreads from where the viewer pressed. */
+  const go = (d: 1 | -1, press?: { x: number; y: number }) => {
     const to = at + d;
     if (to < 0 || to >= slides.length) return;
     haptic('light');
-    setIndex(to);
+    setPlace({ index: to, from: at, direction: d, origin: press ? `${press.x}px ${press.y}px` : d > 0 ? '100% 100%' : '0% 100%' });
+  };
+  const centerOf = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   };
   const close = () => (window.history.length > 1 ? router.back() : router.push('/stats'));
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
+    // The share sheet is open: its keys are its own.
+    if (sharing) return;
     // Mode TV moves the focus between the buttons itself.
     if (e.defaultPrevented || document.documentElement.classList.contains('tv')) {
       if (e.key === 'Escape') close();
@@ -247,97 +303,127 @@ function Story({ year, summary: s }: { year: number; summary: Summary }) {
     return () => window.removeEventListener('keydown', h);
   }, []);
 
-  const slide = slides[at];
-  const round = 'w-11 h-11 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center cursor-pointer transition-colors';
+  const nextRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => nextRef.current?.focus({ preventScroll: true }), []);
+
+  const round = 'w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-transform active:scale-90 bg-current/15';
 
   return (
-    <main
-      className="fixed inset-0 flex flex-col overflow-hidden bg-black transition-[background] duration-700 select-none"
-      style={{ background: `radial-gradient(120% 90% at 20% 0%, ${slide.from} 0%, color-mix(in srgb, ${slide.from} 35%, #000) 55%, #000 100%)` }}
-      onClick={(e) => {
-        // Tap right / left like a story; the buttons keep their own click.
-        if ((e.target as Element).closest('button, a')) return;
-        go(e.clientX > window.innerWidth * 0.35 ? 1 : -1);
-      }}
-    >
-      <header className="relative z-10 px-4 md:px-8 pt-[max(env(safe-area-inset-top),16px)]">
-        <div aria-hidden className="flex gap-1.5">
-          {slides.map((x, i) => (
-            <span key={x.key} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= at ? 'bg-white' : 'bg-white/30'}`} />
-          ))}
-        </div>
-        <div className="mt-3 flex items-center justify-between">
-          <span className="text-[15px] font-semibold text-white">
-            SAKURA · Replay {year}
-            <span className="sr-only">
-              , écran {at + 1} sur {slides.length}
-            </span>
-          </span>
-          <button type="button" onClick={close} aria-label="Fermer le replay" className={round}>
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-      </header>
-
-      <div
-        key={slide.key}
-        aria-live="polite"
-        className="flex-1 min-h-0 overflow-y-auto scrollbar-none animate-in fade-in slide-in-from-bottom-6 duration-700 motion-reduce:animate-none"
+    <>
+      <main
+        className="fixed inset-0 overflow-hidden select-none transition-[color] duration-500"
+        // The previous color stays underneath until the new one has covered it.
+        style={{ color: ground.ink, backgroundColor: style.ground(from).bg }}
+        onClick={(e) => {
+          // Press right / left like a story; the buttons keep their own click.
+          if ((e.target as Element).closest('button, a')) return;
+          go(e.clientX > window.innerWidth * 0.35 ? 1 : -1, { x: e.clientX, y: e.clientY });
+        }}
       >
-        <div className="min-h-full flex flex-col items-center justify-center gap-5 md:gap-7 px-6 py-6 text-center">{slide.body}</div>
-      </div>
+        <motion.div
+          key={slide.key}
+          aria-hidden
+          className="absolute inset-0"
+          style={{ backgroundColor: ground.bg }}
+          initial={reduced ? { opacity: 0 } : { clipPath: `circle(0% at ${origin})` }}
+          animate={reduced ? { opacity: 1 } : { clipPath: `circle(150% at ${origin})` }}
+          transition={{ duration: reduced ? 0.3 : 0.9, ease: [0.65, 0, 0.35, 1] }}
+        />
+        <ReplayBackdrop screen={at} direction={direction} color={ground.accent} />
 
-      <footer className="relative z-10 flex items-center justify-between gap-3 px-4 md:px-8 pb-[max(env(safe-area-inset-bottom),20px)]">
-        <button type="button" onClick={() => go(-1)} aria-label="Écran précédent" className={`${round} ${at === 0 ? 'invisible' : ''}`}>
-          <ArrowLeft className="w-5 h-5" />
-        </button>
-        <button
-          type="button"
-          data-tv-autofocus
-          autoFocus
-          onClick={() => (last ? close() : go(1))}
-          className="h-12 px-7 rounded-full bg-white text-black font-semibold cursor-pointer active:scale-95 transition-transform"
-        >
-          {last ? 'Terminer' : at === 0 ? 'Commencer' : 'Suivant'}
-        </button>
-      </footer>
-    </main>
+        <div className="relative z-10 h-full flex flex-col">
+          <header className="px-4 md:px-8 pt-[max(env(safe-area-inset-top),16px)]">
+            <div aria-hidden className="flex gap-1.5">
+              {slides.map((x, i) => (
+                <span key={x.key} className="h-1 flex-1 rounded-full overflow-hidden bg-current/25">
+                  <span className={`block h-full rounded-full bg-current origin-left transition-transform duration-500 ${i <= at ? 'scale-x-100' : 'scale-x-0'}`} />
+                </span>
+              ))}
+            </div>
+            <div className="mt-3 flex items-center justify-between">
+              <span className="flex items-center gap-2.5 text-[15px] font-semibold">
+                <img src="/icon.png" alt="SAKURA" className="w-8 h-8 rounded-[9px]" /> Replay {year}
+                <span className="sr-only">
+                  , écran {at + 1} sur {slides.length}
+                </span>
+              </span>
+              <button type="button" onClick={close} aria-label="Fermer le replay" className={round}>
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </header>
+
+          <div aria-live="polite" className="flex-1 min-h-0">
+            <AnimatePresence mode="wait" initial>
+              <motion.div key={slide.key} variants={screenMotion} initial="hidden" animate="shown" exit="gone" className="h-full overflow-y-auto overflow-x-hidden scrollbar-none">
+                <div className="min-h-full flex flex-col items-center justify-center gap-5 md:gap-7 px-6 py-6 text-center">{slide.body(ground)}</div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          <footer className="flex items-center justify-between gap-3 px-4 md:px-8 pb-[max(env(safe-area-inset-bottom),20px)]">
+            <button type="button" onClick={(e) => go(-1, centerOf(e.currentTarget))} aria-label="Écran précédent" className={`${round} ${at === 0 ? 'invisible' : ''}`}>
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <button
+              ref={nextRef}
+              type="button"
+              data-tv-autofocus
+              onClick={(e) => (last ? close() : go(1, centerOf(e.currentTarget)))}
+              className="h-12 px-7 rounded-full font-semibold cursor-pointer active:scale-95 transition-[background-color,color,transform] duration-500"
+              style={{ backgroundColor: ground.ink, color: ground.bg }}
+            >
+              {last ? 'Terminer' : at === 0 ? 'Commencer' : t.next}
+            </button>
+          </footer>
+        </div>
+      </main>
+
+      {sharing && (
+        <ShareSheet
+          onClose={() => setSharing(false)}
+          card={{
+            year,
+            time: formatWatchTime(s.seconds),
+            episodes: s.episodes,
+            streak: s.streak,
+            genre: genres[0] ?? null,
+            persona: who.name,
+            username: profile?.username ?? null,
+            top: top.map((a) => ({ title: info[a.animeId]?.title ?? '', cover: info[a.animeId]?.cover ?? null })),
+            ground: style.ground(0),
+            seed: hashSeed(seed),
+          }}
+        />
+      )}
+    </>
   );
 }
 
-function ShareButton({ getCard, disabled }: { getCard: () => Parameters<typeof drawReplayCard>[0]; disabled: boolean }) {
-  const [busy, setBusy] = useState(false);
-  const share = async () => {
-    setBusy(true);
-    haptic('selection');
-    try {
-      const card = getCard();
-      const file = new File([await drawReplayCard(card)], `sakura-replay-${card.year}.png`, { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: `Mon replay SAKURA ${card.year}` });
-        return;
-      }
-      const url = URL.createObjectURL(file);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = file.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      toast('Image du replay téléchargée');
-    } catch (e) {
-      if ((e as Error).name !== 'AbortError') toast('Image impossible à créer pour le moment');
-    } finally {
-      setBusy(false);
-    }
-  };
+/** Time watched per hour of the day. Decorative detail of the screen: the text above says it. */
+function HoursChart({ hours, ground }: { hours: number[]; ground: Ground }) {
+  const max = Math.max(...hours);
   return (
-    <button
-      type="button"
-      onClick={() => void share()}
-      disabled={busy || disabled}
-      className="tv:hidden! h-12 px-6 rounded-full bg-black/30 hover:bg-black/50 disabled:opacity-60 text-white font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
-    >
-      <Share2 className="w-4 h-4" /> {busy ? 'Création…' : 'Partager l’image'}
-    </button>
+    <Rise className="w-full max-w-md">
+      <div aria-hidden>
+        <div className="h-20 md:h-28 flex items-end gap-[3px]">
+          {hours.map((v, i) => (
+            <motion.span
+              key={i}
+              className="flex-1 rounded-t-[3px] origin-bottom"
+              style={{ height: `${Math.max((v / max) * 100, 3)}%`, backgroundColor: v ? ground.accent : 'currentColor', opacity: v ? 1 : 0.2 }}
+              initial={{ scaleY: 0 }}
+              animate={{ scaleY: 1 }}
+              transition={{ duration: 0.6, delay: 0.6 + i * 0.025, ease: [0.22, 1, 0.36, 1] }}
+            />
+          ))}
+        </div>
+        <div className="mt-1.5 flex justify-between text-[12px] font-medium">
+          {['0 h', '6 h', '12 h', '18 h', '24 h'].map((l) => (
+            <span key={l}>{l}</span>
+          ))}
+        </div>
+      </div>
+    </Rise>
   );
 }

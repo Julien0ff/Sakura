@@ -1,8 +1,8 @@
 import { useId } from 'react';
 
-const ANGLES = [0, 72, 144, 216, 288];
+export const ANGLES = [0, 72, 144, 216, 288];
 /** A petal of the logo, pointing up from the center (50, 50): broad, rounded, notched tip. */
-const PETAL_D = 'M50 52C35 45 26.5 33 28.5 21.5 30.2 12.5 37 7.6 43.6 8.6L50 15.4 56.4 8.6C63 7.6 69.8 12.5 71.5 21.5 73.5 33 65 45 50 52Z';
+export const PETAL_D = 'M50 52C35 45 26.5 33 28.5 21.5 30.2 12.5 37 7.6 43.6 8.6L50 15.4 56.4 8.6C63 7.6 69.8 12.5 71.5 21.5 73.5 33 65 45 50 52Z';
 /** Three pinks, so the overlapping petals read apart (as on icon.png). */
 const FILLS = [0, 1, 2, 0, 1];
 

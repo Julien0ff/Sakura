@@ -155,12 +155,13 @@ Compiler Android en local demande le NDK Android et Java 17 ou 21 (`npx tauri an
 
 ## TV Samsung (Tizen)
 
-`tizen/app` est une petite app qui ouvre le site en plein écran ; le Mode TV s'active tout seul. Samsung n'accepte que des apps signées pour une TV précise : pas de fichier commun à télécharger.
+`tizen/app` est une petite app qui ouvre le site en plein écran ; le Mode TV s'active tout seul. Samsung n'accepte que des apps signées pour une TV précise : [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) s'occupe de la signature et de l'installation.
 
-1. Installez [Tizen Studio](https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/installing-tv-sdk.html), avec « Samsung Certificate Extension » et « TV Extensions » dans le Package Manager.
+1. `python3 tizen/build.py` crée `SAKURA.wgt`.
 2. Sur la TV : Apps, tapez `12345`, activez le mode développeur avec l'adresse IP du PC, puis redémarrez la TV.
-3. Connectez la TV (`sdb connect <IP de la TV>:26101`), puis créez un certificat **Samsung** de type TV dans le Certificate Manager (compte Samsung ; la TV est ajoutée par son DUID).
-4. `tizen/install.sh <IP de la TV> <nom du profil de certificat>`
+3. Dans Apps2Samsung : choisissez la TV, puis votre propre fichier `SAKURA.wgt`, et installez. La première fois, il demande de se connecter à un compte Samsung.
+
+Les TV d'avant 2023 ont un navigateur ancien (Chromium 69 en 2020) : `scripts/legacy/build-css.mjs` leur prépare une feuille de style à chaque build, et `src/lib/legacy-boot.ts` la charge avec les fonctions qui leur manquent.
 
 ## Structure
 

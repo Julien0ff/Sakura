@@ -5,7 +5,7 @@
   "license": "GPL-3.0-or-later",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/legacy/build-css.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "node --test 'src/**/*.test.ts'",
@@ -13,6 +13,12 @@
     "tauri": "tauri",
     "tauri:dev": "tauri dev --config src-tauri/tauri.dev.json"
   },
+  "browserslist": [
+    "chrome 69",
+    "edge 111",
+    "firefox 111",
+    "safari 16.4"
+  ],
   "dependencies": {
     "@base-ui/react": "^1.8.0",
     "@supabase/supabase-js": "^2.119.0",
@@ -38,6 +44,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@csstools/postcss-cascade-layers": "^6.0.2",
     "@tailwindcss/postcss": "^4",
     "@tauri-apps/cli": "^2.12.1",
     "@types/node": "^20",
@@ -45,6 +52,9 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.8",
+    "lightningcss": "^1.32.0",
+    "postcss": "^8.5.35",
+    "postcss-selector-parser": "^7.2.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

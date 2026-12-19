@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Permanent_Marker, Bebas_Neue } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
+import { LEGACY_BOOT } from "@/lib/legacy-boot";
 import { siteConfig } from "@/lib/site-config";
 import { SplashScreen } from "@/components/layout/splash-screen";
 
@@ -45,6 +46,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" className="dark h-full antialiased" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LEGACY_BOOT }} />
+      </head>
       <body className={`${font.className} ${font.variable} ${graffitiFont.variable} ${impactFont.variable} min-h-full flex flex-col bg-background text-foreground overflow-hidden`}>
         <SplashScreen />
         <Providers>

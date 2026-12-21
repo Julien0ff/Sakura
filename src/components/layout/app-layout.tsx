@@ -2,6 +2,7 @@ import { Sidebar, MobileNav } from './sidebar';
 import { WelcomePopup } from './welcome-popup';
 import { ChangelogPopup } from './changelog-popup';
 import { PromoPopup } from './promo-popup';
+import { ReplayReminderPopup } from './replay-reminder-popup';
 import { Footer } from './footer';
 import { ScrollEffectsFallback } from './scroll-effects-fallback';
 import { CardBackdrop } from './card-backdrop';
@@ -21,6 +22,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       <WelcomePopup />
       <ChangelogPopup />
       <PromoPopup />
+      <ReplayReminderPopup />
 
       <main id="main-scroll" className="absolute inset-0 z-[1] h-full w-full overflow-y-auto overflow-x-hidden scrollbar-none">
         <div className="min-h-full flex flex-col">

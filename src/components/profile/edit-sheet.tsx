@@ -8,6 +8,7 @@ import { BannerPicker } from '@/components/profile/banner-picker';
 import { Sheet } from '@/components/ui/sheet';
 import { BLOCK_LABELS, normalizeBlocks, type Block } from '@/core/tracking';
 import { useAuth } from '@/core/auth';
+import { saveVisibility } from '@/lib/profile-visibility';
 import { supabase } from '@/lib/supabase';
 import { DEFAULT_BANNERS } from '@/lib/banners';
 import { haptic } from '@/lib/haptics';
@@ -44,9 +45,9 @@ export function EditSheet({ profile, onClose, onSaved }: { profile: PublicProfil
           if (!supabase || !user) return;
           setSaving(true);
           setError(null);
-          const { error: e } = await supabase.from('profiles').update({ is_public: isPublic, visibility: { blocks } }).eq('id', user.id);
+          const ok = await saveVisibility(user.id, { blocks }, { is_public: isPublic });
           setSaving(false);
-          if (e) {
+          if (!ok) {
             haptic('warning');
             setError('Impossible d’enregistrer. Réessayez.');
             return;

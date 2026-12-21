@@ -41,11 +41,13 @@ export function isFinalEpisode(args: {
 }
 
 // ───────── Profile blocks ─────────
-export type BlockId = 'stats' | 'favorite' | 'watching' | 'completed' | 'top_rated' | 'episode_ratings' | 'planned';
+export type BlockId = 'stats' | 'top' | 'favorite' | 'watching' | 'completed' | 'top_rated' | 'episode_ratings' | 'planned';
 export type Block = { id: BlockId; visible: boolean };
+export type ListId = Exclude<BlockId, 'stats'>;
 
 export const DEFAULT_BLOCKS: Block[] = [
   { id: 'stats', visible: true },
+  { id: 'top', visible: true },
   { id: 'favorite', visible: true },
   { id: 'watching', visible: true },
   { id: 'completed', visible: true },
@@ -56,7 +58,8 @@ export const DEFAULT_BLOCKS: Block[] = [
 
 export const BLOCK_LABELS: Record<BlockId, string> = {
   stats: 'Statistiques',
-  favorite: 'Anime favori',
+  top: 'Top',
+  favorite: 'Favoris',
   watching: 'En cours',
   completed: 'Terminés',
   top_rated: 'Mieux notés',
@@ -64,7 +67,10 @@ export const BLOCK_LABELS: Record<BlockId, string> = {
   planned: 'À voir',
 };
 
-/** Accepts `{ blocks: [...] }` or the array itself; keeps valid order, appends missing blocks, drops unknown ones. */
+/**
+ * Accepts `{ blocks: [...] }` or the array itself; keeps valid order and drops unknown ones.
+ * A missing block goes right after the block before it in DEFAULT_BLOCKS, else right before the one after it, else last.
+ */
 export function normalizeBlocks(raw: unknown): Block[] {
   const list = Array.isArray(raw) ? raw : raw && typeof raw === 'object' && Array.isArray((raw as { blocks?: unknown }).blocks) ? (raw as { blocks: unknown[] }).blocks : null;
   if (!list) return DEFAULT_BLOCKS.map((b) => ({ ...b }));
@@ -75,6 +81,66 @@ export function normalizeBlocks(raw: unknown): Block[] {
     if (typeof id !== 'string' || !known.has(id as BlockId) || out.some((b) => b.id === id)) continue;
     out.push({ id: id as BlockId, visible: !!(item as { visible?: unknown }).visible });
   }
-  for (const d of DEFAULT_BLOCKS) if (!out.some((b) => b.id === d.id)) out.push({ ...d });
+  DEFAULT_BLOCKS.forEach((d, i) => {
+    if (out.some((b) => b.id === d.id)) return;
+    const before = i > 0 ? out.findIndex((b) => b.id === DEFAULT_BLOCKS[i - 1].id) : -1;
+    const after = i < DEFAULT_BLOCKS.length - 1 ? out.findIndex((b) => b.id === DEFAULT_BLOCKS[i + 1].id) : -1;
+    const at = before >= 0 ? before + 1 : after >= 0 ? after : out.length;
+    out.splice(at, 0, { ...d });
+  });
   return out;
+}
+
+// ───────── Top (ordered pick among favorites, stored in profiles.visibility.top) ─────────
+export const TOP_SIZES = [3, 5, 10, 50, 100] as const;
+export type TopSize = (typeof TOP_SIZES)[number];
+export const DEFAULT_TOP_SIZE: TopSize = 10;
+export type TopList = { size: TopSize; ids: number[] };
+
+export const isTopSize = (v: unknown): v is TopSize => (TOP_SIZES as readonly unknown[]).includes(v);
+
+/** Lenient read: bad size → 10, non-integer and duplicate ids dropped, cut to size. */
+export function readTop(raw: unknown): TopList {
+  const r = raw && typeof raw === 'object' ? (raw as { size?: unknown; ids?: unknown }) : {};
+  const size = isTopSize(r.size) ? r.size : DEFAULT_TOP_SIZE;
+  const ids: number[] = [];
+  for (const id of Array.isArray(r.ids) ? r.ids : []) if (Number.isInteger(id) && !ids.includes(id as number)) ids.push(id as number);
+  return { size, ids: ids.slice(0, size) };
+}
+
+/** Appends at the bottom; no-op when full or already in. */
+export const topAdd = (t: TopList, id: number): TopList => (t.ids.includes(id) || t.ids.length >= t.size ? t : { ...t, ids: [...t.ids, id] });
+export const topRemove = (t: TopList, id: number): TopList => ({ ...t, ids: t.ids.filter((x) => x !== id) });
+export function topMove(t: TopList, index: number, d: -1 | 1): TopList {
+  const j = index + d;
+  if (index < 0 || index >= t.ids.length || j < 0 || j >= t.ids.length) return t;
+  const ids = [...t.ids];
+  [ids[index], ids[j]] = [ids[j], ids[index]];
+  return { ...t, ids };
+}
+/** Shrinking drops the last ones from the top (they stay favorites). */
+export const topResize = (t: TopList, size: TopSize): TopList => ({ size, ids: t.ids.slice(0, size) });
+
+/** Next value of profiles.visibility: the patch wins, the rest of the current value is kept. */
+export function mergeVisibility(current: unknown, patch: { blocks?: Block[]; top?: TopList }): { blocks: Block[]; top?: TopList } {
+  const cur = current && typeof current === 'object' ? (current as { top?: unknown }) : {};
+  const blocks = patch.blocks ?? normalizeBlocks(current);
+  const top = patch.top ?? (cur.top ? readTop(cur.top) : undefined);
+  return top ? { blocks, top } : { blocks };
+}
+
+// ───────── « Tout voir » pages ─────────
+export const LIST_SLUGS: Record<ListId, string> = {
+  top: 'top',
+  favorite: 'favoris',
+  watching: 'en-cours',
+  completed: 'termines',
+  top_rated: 'mieux-notes',
+  episode_ratings: 'notes-episodes',
+  planned: 'a-voir',
+};
+
+export function listFromSlug(slug: string): ListId | null {
+  const hit = (Object.entries(LIST_SLUGS) as [ListId, string][]).find(([, s]) => s === slug);
+  return hit ? hit[0] : null;
 }

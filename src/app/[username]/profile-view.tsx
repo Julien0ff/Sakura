@@ -7,6 +7,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Crown, Lock, Pencil, Share2 } from '@/components/ui/icons';
 import { Avatar } from '@/components/account/avatar';
 import { ProfileBlockView } from '@/components/profile/blocks';
+import { Podium } from '@/components/profile/podium';
+import { ProfileNewsPopup } from '@/components/profile/profile-news-popup';
 import { EditSheet } from '@/components/profile/edit-sheet';
 import { toast } from '@/components/ui/toast';
 import { useAuth } from '@/core/auth';
@@ -147,8 +149,10 @@ export function ProfileView({ username, initial }: { username: string; initial: 
               <div key="stats" className={owner && !b.visible ? 'opacity-50' : ''}>
                 <Stats stats={b.stats} />
               </div>
+            ) : b.id === 'top' ? (
+              <Podium key="top" block={b} username={data.username} owner={owner} hidden={owner && !b.visible} />
             ) : (
-              <ProfileBlockView key={b.id} block={b} hidden={owner && !b.visible} />
+              <ProfileBlockView key={b.id} block={b} username={data.username} hidden={owner && !b.visible} />
             )
           )}
           {data.blocks.length === 0 && <p className="px-5 md:px-0 text-[#8E8E93]">Ce profil n’affiche rien pour le moment.</p>}
@@ -156,6 +160,8 @@ export function ProfileView({ username, initial }: { username: string; initial: 
       </div>
 
       </div>
+
+      <ProfileNewsPopup username={data.username} owner={owner} />
 
       {owner && editing && (
         <EditSheet

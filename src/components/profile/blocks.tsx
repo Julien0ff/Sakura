@@ -1,11 +1,12 @@
 /* eslint-disable @next/next/no-img-element -- AniList covers, images are unoptimized anyway */
 import Link from 'next/link';
-import { Star } from '@/components/ui/icons';
-import { BLOCK_LABELS } from '@/core/tracking';
+import { ChevronRight, Star } from '@/components/ui/icons';
+import { BLOCK_LABELS, LIST_SLUGS, type ListId } from '@/core/tracking';
 import type { ProfileBlock, ProfileItem } from '@/lib/public-profile';
 
-const EMPTY: Record<string, string> = {
-  favorite: 'Aucun anime favori pour l’instant.',
+export const EMPTY: Record<ListId, string> = {
+  top: 'Pas encore de top.',
+  favorite: 'Aucun autre favori pour l’instant.',
   watching: 'Rien en cours.',
   completed: 'Aucun anime terminé.',
   top_rated: 'Aucune note pour l’instant.',
@@ -13,9 +14,9 @@ const EMPTY: Record<string, string> = {
   planned: 'Rien à voir pour l’instant.',
 };
 
-function Cover({ item, caption }: { item: ProfileItem; caption?: React.ReactNode }) {
+export function Cover({ item, caption, className = 'shrink-0 w-[104px] md:w-[124px]' }: { item: ProfileItem; caption?: React.ReactNode; className?: string }) {
   return (
-    <Link href={`/anime?id=${item.anime_id}`} className="shrink-0 w-[104px] md:w-[124px] group">
+    <Link href={`/anime?id=${item.anime_id}`} className={`${className} group`}>
       <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-white/5 border border-white/[0.06]">
         {item.cover && <img src={item.cover} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}
         {caption && (
@@ -38,7 +39,7 @@ const Rated = ({ value }: { value: number }) => (
   </>
 );
 
-function caption(blockId: string, item: ProfileItem): React.ReactNode {
+export function itemCaption(blockId: ListId, item: ProfileItem): React.ReactNode {
   const season = item.season && item.season > 1 ? `S${item.season} ` : '';
   if (blockId === 'episode_ratings' && item.rating) {
     return (
@@ -52,20 +53,34 @@ function caption(blockId: string, item: ProfileItem): React.ReactNode {
   return undefined;
 }
 
-/** One profile section. `hidden` dims blocks the owner has hidden from visitors. */
-export function ProfileBlockView({ block, hidden = false }: { block: Exclude<ProfileBlock, { id: 'stats' }>; hidden?: boolean }) {
+/** Section title, with the link to its full page on the right. */
+export function BlockHeader({ title, hidden, href, link }: { title: string; hidden: boolean; href?: string; link: string }) {
   return (
-    <section className={hidden ? 'opacity-50' : ''}>
-      <h2 className="px-5 md:px-0 mb-3 text-[17px] font-bold text-white flex items-center gap-2">
-        {BLOCK_LABELS[block.id]}
+    <div className="px-5 md:px-0 mb-3 flex items-center justify-between gap-3">
+      <h2 className="text-[17px] font-bold text-white flex items-center gap-2">
+        {title}
         {hidden && <span className="text-[11px] font-semibold uppercase tracking-wide text-[#8E8E93] bg-white/10 rounded px-1.5 py-0.5">Masqué</span>}
       </h2>
+      {href && (
+        <Link href={href} aria-label={`${link} : ${title}`} className="shrink-0 -my-2 py-2 inline-flex items-center gap-1 text-[14px] font-semibold text-[#AEAEB2] hover:text-white transition-colors">
+          {link} <ChevronRight className="w-4 h-4" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** One profile section. `hidden` dims blocks the owner has hidden from visitors. */
+export function ProfileBlockView({ block, username, hidden = false }: { block: Exclude<ProfileBlock, { id: 'stats' | 'top' }>; username: string; hidden?: boolean }) {
+  return (
+    <section className={hidden ? 'opacity-50' : ''}>
+      <BlockHeader title={BLOCK_LABELS[block.id]} hidden={hidden} href={block.items.length > 0 ? `/${username}/${LIST_SLUGS[block.id]}` : undefined} link="Tout voir" />
       {block.items.length === 0 ? (
         <p className="px-5 md:px-0 text-[14px] text-[#8E8E93]">{EMPTY[block.id]}</p>
       ) : (
         <div className="flex gap-3 overflow-x-auto scrollbar-none px-5 md:px-0 pb-1">
           {block.items.map((item, i) => (
-            <Cover key={`${item.anime_id}-${item.season ?? ''}-${item.episode ?? ''}-${i}`} item={item} caption={caption(block.id, item)} />
+            <Cover key={`${item.anime_id}-${item.season ?? ''}-${item.episode ?? ''}-${i}`} item={item} caption={itemCaption(block.id, item)} />
           ))}
         </div>
       )}

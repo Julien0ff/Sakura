@@ -191,6 +191,7 @@ export type Database = {
       admin_user_banners: { Args: { target: string }; Returns: Json };
       is_admin: { Args: never; Returns: boolean };
       delete_own_account: { Args: never; Returns: undefined };
+      get_profile_list: { Args: { name: string; list: string; page_offset?: number; page_size?: number }; Returns: Json };
       get_public_profile: { Args: { name: string }; Returns: Json };
       set_banner: { Args: { banner: string }; Returns: undefined };
       username_available: { Args: { name: string }; Returns: boolean };

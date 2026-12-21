@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buckets, dayPart, formatWatchTime, inYear, latestReplayYear, replayOnHome, summarize, watchedEpisodes } from './watch-stats.ts';
+import { buckets, dayPart, formatWatchTime, inYear, openReplayYear, replayClosesAt, replayReminderDue, summarize, watchedEpisodes } from './watch-stats.ts';
 
 const at = (y: number, m: number, d: number, h = 20) => new Date(y, m - 1, d, h).getTime();
 const p = (time: number, updatedAt: number, duration = 1400) => ({ time, duration, updatedAt });
@@ -52,14 +52,23 @@ test('buckets: 7 / 30 days, 12 months, every month since the start', () => {
   assert.equal(buckets([], 'all', now).length, 1);
 });
 
-test('replay: opens on 20 December, on the home page until 15 January', () => {
-  assert.equal(latestReplayYear(new Date(2026, 11, 19, 23, 59)), 2025);
-  assert.equal(latestReplayYear(new Date(2026, 11, 20)), 2026);
-  assert.equal(latestReplayYear(new Date(2027, 5, 1)), 2026);
-  assert.equal(replayOnHome(new Date(2026, 11, 19)), null);
-  assert.equal(replayOnHome(new Date(2026, 11, 20)), 2026);
-  assert.equal(replayOnHome(new Date(2027, 0, 15, 12)), 2026);
-  assert.equal(replayOnHome(new Date(2027, 0, 16)), null);
+test('replay: open from 20 December to 1 January 23:59, closed the rest of the year', () => {
+  assert.equal(openReplayYear(new Date(2026, 11, 19, 23, 59)), null);
+  assert.equal(openReplayYear(new Date(2026, 11, 20)), 2026);
+  assert.equal(openReplayYear(new Date(2026, 11, 31, 23, 59)), 2026);
+  assert.equal(openReplayYear(new Date(2027, 0, 1, 23, 59, 59)), 2026);
+  assert.equal(openReplayYear(new Date(2027, 0, 2)), null);
+  assert.equal(openReplayYear(new Date(2027, 5, 1)), null);
+  assert.equal(replayClosesAt(2026).getTime(), new Date(2027, 0, 2).getTime());
+});
+
+test('replay reminders: one week before the end (26 Dec), then 3 days before (30 Dec)', () => {
+  assert.equal(replayReminderDue(new Date(2026, 11, 25, 23, 59)), null);
+  assert.deepEqual(replayReminderDue(new Date(2026, 11, 26)), { year: 2026, id: '2026-7d', daysLeft: 7 });
+  assert.deepEqual(replayReminderDue(new Date(2026, 11, 29, 23)), { year: 2026, id: '2026-7d', daysLeft: 4 });
+  assert.deepEqual(replayReminderDue(new Date(2026, 11, 30)), { year: 2026, id: '2026-3d', daysLeft: 3 });
+  assert.deepEqual(replayReminderDue(new Date(2027, 0, 1, 12)), { year: 2026, id: '2026-3d', daysLeft: 1 });
+  assert.equal(replayReminderDue(new Date(2027, 0, 2)), null);
 });
 
 test('formatWatchTime', () => {

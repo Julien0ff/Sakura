@@ -2,6 +2,7 @@
 
 import { Portal } from '@/components/ui/portal';
 import { AppLayout } from '@/components/layout/app-layout';
+import { LoadMore } from '@/components/ui/load-more';
 import { AnimeResults } from '@/components/anime/anime-results';
 import { fetchAniList, BROWSE_ANIMES } from '@/core/api/anilist';
 import type { AnimeSummary } from '@/lib/anime';
@@ -74,7 +75,7 @@ export default function DiscoverPage() {
   const [genre, setGenre] = useState(GENRES[0].value);
   const [sort, setSort] = useState(SORTS[0].value);
 
-  const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
+  const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = useInfiniteQuery({
     queryKey: ['discover', genre, sort],
     initialPageParam: 1,
     queryFn: async ({ pageParam }) => {
@@ -89,7 +90,8 @@ export default function DiscoverPage() {
     getNextPageParam: (last) => (last.hasNext ? last.page + 1 : undefined),
   });
 
-  const animes = data?.pages.flatMap((p) => p.media);
+  // Rankings move between two requests: the same anime can come back on the next page.
+  const animes = data && [...new Map(data.pages.flatMap((p) => p.media).map((a) => [a.id, a])).values()];
 
   const chip = (active: boolean) =>
     `shrink-0 px-4 md:px-5 h-10 rounded-full border text-[15px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
@@ -146,19 +148,9 @@ export default function DiscoverPage() {
           ))}
         </div>
 
-        <AnimeResults animes={animes} isLoading={isLoading} error={error} emptyMessage={genre === CARTOONS ? 'Aucune série animée trouvée.' : 'Aucun anime trouvé pour ce genre.'} />
+        <AnimeResults animes={animes} isLoading={isLoading} error={animes ? null : error} emptyMessage={genre === CARTOONS ? 'Aucune série animée trouvée.' : 'Aucun anime trouvé pour ce genre.'} />
 
-        {hasNextPage && (
-          <div className="flex justify-center mt-10">
-            <button
-              onClick={() => fetchNextPage()}
-              disabled={isFetchingNextPage}
-              className="px-6 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {isFetchingNextPage ? 'Chargement…' : 'Voir plus'}
-            </button>
-          </div>
-        )}
+        <LoadMore hasMore={!!hasNextPage} loading={isFetchingNextPage} failed={isFetchNextPageError} onMore={() => void fetchNextPage()} />
       </div>
     </AppLayout>
   );

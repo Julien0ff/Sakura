@@ -12,20 +12,20 @@ import { haptic } from '@/lib/haptics';
  * To run a new one: change `id` (so everyone sees it again), the dates and the anime fields.
  */
 const PROMO = {
-  id: 'fool-night-2026-11',
-  from: '2026-11-30T00:00:00+01:00',
-  until: '2026-12-07T23:59:59+01:00',
-  untilLabel: '7 déc.',
-  video: '/promo/fool-night-trailer.mp4',
-  poster: '/promo/fool-night-trailer-poster.jpg',
-  anilistId: 213457,
-  title: 'Fool Night',
-  banner: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/213457-xUUdWSFdK8At.jpg',
-  cover: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213457-gN5p1GZjK3zi.jpg',
-  meta: ['2026', '12 épisodes'],
-  genres: ['Drame', 'Psychologique', 'Science-fiction', 'Thriller'],
+  id: 'demvamps-2026-12',
+  from: '2026-12-22T00:00:00+01:00',
+  until: '2026-12-29T23:59:59+01:00',
+  untilLabel: '29 déc.',
+  video: '/promo/demvamps-trailer.mp4',
+  poster: '/promo/demvamps-trailer-poster.jpg',
+  anilistId: 218039,
+  title: 'DemVAMPS',
+  banner: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/218039-Kg968e6UdIrx.jpg',
+  cover: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx218039-7bOS2WhKremm.jpg',
+  meta: ['2026', 'En cours de diffusion'],
+  genres: ['Action', 'Surnaturel', 'Vampires'],
   synopsis:
-    "Le soleil a disparu derrière d'épais nuages et l'oxygène se raréfie. Pour survivre, l'humanité transforme des volontaires en plantes : la « transfloraison ». Sans le sou et avec une mère malade, Toshiro Kamiya s'apprête à vendre son corps…",
+    "Lavinia, une mystérieuse jeune vampire, et Yoh, le garçon destiné à la servir… Recluse loin du monde des humains, Lavinia règne sur le trône laissé par son ancien maître. Mais les vampires se rassemblent à Tokyo. Lavinia survivra-t-elle dans ce monde ?",
 };
 
 const SEEN_KEY = 'promoSeen';

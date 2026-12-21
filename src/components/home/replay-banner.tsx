@@ -6,18 +6,18 @@ import { ReplayBackdrop } from '@/components/replay/petals';
 import { useAuth } from '@/core/auth';
 import { useAppStore } from '@/core/store';
 import { replaySeed, replayStyle } from '@/lib/replay-style';
-import { inYear, replayOnHome, watchedEpisodes } from '@/lib/watch-stats';
+import { inYear, openReplayYear, watchedEpisodes } from '@/lib/watch-stats';
 
 const noop = () => () => {};
 
-/** Home page, 20 December to 15 January: the way into the yearly replay (viewers who watched something). */
+/** Home page, 20 December to 1 January: the way into the yearly replay (viewers who watched something). */
 export function ReplayBanner() {
   const mounted = useSyncExternalStore(noop, () => true, () => false);
   return mounted ? <Banner /> : null;
 }
 
 function Banner() {
-  const [year] = useState(() => replayOnHome());
+  const [year] = useState(() => openReplayYear());
   const progress = useAppStore((s) => s.progress);
   const { user } = useAuth();
   const list = year == null ? [] : inYear(watchedEpisodes(progress), year);

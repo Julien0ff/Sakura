@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- AniList / TMDB covers */
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { Bar, CountUp, Letters, Rise, posterDrop, screenMotion } from '@/components/replay/motion';
 import { ReplayBackdrop } from '@/components/replay/petals';
@@ -13,7 +13,7 @@ import { useAuth } from '@/core/auth';
 import { useAnimeInfo, useWatchStats, type AnimeInfo } from '@/core/use-watch-stats';
 import { haptic } from '@/lib/haptics';
 import { hashSeed, persona, replaySeed, replayStyle, type Ground } from '@/lib/replay-style';
-import { dayPart, formatWatchTime, inYear, latestReplayYear, replayOpensAt, summarize, type Summary } from '@/lib/watch-stats';
+import { REPLAY_VIEWED_KEY, dayPart, formatWatchTime, inYear, openReplayYear, replayOpensAt, summarize, type Summary } from '@/lib/watch-stats';
 
 const dayFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 const dateFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -29,31 +29,36 @@ function topGenres(s: Summary, info: Record<number, AnimeInfo>): string[] {
 }
 
 export function Replay() {
-  const params = useSearchParams();
   const [now] = useState(() => new Date());
-  const latest = latestReplayYear(now);
-  const asked = Number(params.get('annee')) || latest;
+  // Only the current year's replay, from 20 December to 1 January included.
+  const open = openReplayYear(now);
   const { ready, episodes } = useWatchStats();
   const { user } = useAuth();
 
-  if (asked > latest) {
-    return <Message title={`Le replay ${asked} n’est pas encore prêt.`} text={`Rendez-vous le ${dateFmt.format(replayOpensAt(asked))}.`} />;
+  if (open == null) {
+    // 2 January → 19 December: the next one opens on 20 December of this year.
+    const next = now.getFullYear();
+    return <Message title="Le replay est terminé." text={`Le replay ${next} arrive le ${dateFmt.format(replayOpensAt(next))}.`} />;
   }
   if (!ready) return <div className="fixed inset-0 bg-black" />;
-  const list = inYear(episodes, asked);
+  const list = inYear(episodes, open);
   if (list.length === 0) {
-    const next = now.getFullYear();
-    return next > latest ? (
-      <Message title={`Votre replay ${next} arrive.`} text={`Rendez-vous le ${dateFmt.format(replayOpensAt(next))}.`} />
-    ) : (
-      <Message title={`Pas de replay ${asked}.`} text="Aucun épisode regardé cette année-là. Connectez-vous si vous regardez sur un autre appareil." />
-    );
+    return <Message title={`Pas de replay ${open}.`} text="Aucun épisode regardé cette année. Connectez-vous si vous regardez sur un autre appareil." />;
   }
   return (
     <MotionConfig reducedMotion="user">
-      <Story year={asked} summary={summarize(list)} seed={replaySeed(user?.id, asked, list[0])} />
+      <Seen year={open} />
+      <Story year={open} summary={summarize(list)} seed={replaySeed(user?.id, open, list[0])} />
     </MotionConfig>
   );
+}
+
+/** Remembers the replay was opened, so its reminder popups stay quiet. */
+function Seen({ year }: { year: number }) {
+  useEffect(() => {
+    localStorage.setItem(REPLAY_VIEWED_KEY, String(year));
+  }, [year]);
+  return null;
 }
 
 function Message({ title, text }: { title: string; text: string }) {

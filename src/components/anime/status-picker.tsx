@@ -63,7 +63,7 @@ export function StatusPicker({ anime, className = '', wrapperClassName = '' }: {
                 className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[15px] text-white hover:bg-white/10 cursor-pointer text-left"
               >
                 <Heart className="w-4 h-4" fill={entry.favorite ? 'currentColor' : 'none'} />
-                {entry.favorite ? 'Retirer des favoris' : 'Anime favori'}
+                {entry.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
               </button>
               <button
                 type="button"

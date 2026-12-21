@@ -23,7 +23,17 @@ export interface ProfileStats {
 
 export type ProfileBlock =
   | { id: 'stats'; visible: boolean; stats: ProfileStats }
-  | { id: Exclude<BlockId, 'stats'>; visible: boolean; items: ProfileItem[] };
+  /** Podium: the first 3 only, `size` is the length the owner chose. */
+  | { id: 'top'; visible: boolean; size: number; items: ProfileItem[] }
+  | { id: Exclude<BlockId, 'stats' | 'top'>; visible: boolean; items: ProfileItem[] };
+
+/** One page of `get_profile_list` (the whole top at once for `top`). */
+export interface ProfileList {
+  items: ProfileItem[];
+  has_more: boolean;
+  /** Length of the owner's top. */
+  size: number;
+}
 
 export interface PublicProfile {
   username: string;

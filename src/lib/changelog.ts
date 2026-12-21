@@ -21,6 +21,23 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-22',
+    date: '22 décembre 2026',
+    title: 'Votre Top sur votre profil',
+    banner: '/banner-news.png',
+    features: [
+      { text: 'Favoris : ajoutez autant d’animes que vous voulez, il n’y a plus de limite.' },
+      { text: 'Top : classez vos favoris dans un Top 3, 5, 10, 50 ou 100. Les trois premiers montent sur le podium de votre profil.' },
+      { text: 'Profil : « Tout voir » ouvre la liste complète de chaque catégorie (Terminés, En cours, Mieux notés…).' },
+      { text: 'Découvrir : les animes se chargent au fur et à mesure que vous descendez.' },
+      { text: 'Replay : il reste ouvert jusqu’au 1er janvier inclus, avec un rappel avant la fin.' },
+    ],
+    fixes: [
+      { text: 'Profil : les listes ne s’arrêtent plus aux 20 premiers animes.' },
+      { text: 'TV Samsung : le site s’affiche correctement sur les modèles plus anciens.' },
+    ],
+  },
+  {
     id: '2026-12-19',
     date: '19 décembre 2026',
     title: 'Vos statistiques et votre replay',

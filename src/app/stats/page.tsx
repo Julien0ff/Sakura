@@ -8,7 +8,7 @@ import { WatchChart } from '@/components/stats/watch-chart';
 import { Segmented } from '@/components/settings/grouped-list';
 import { Clock, Sparkles } from '@/components/ui/icons';
 import { useAnimeInfo, useWatchStats } from '@/core/use-watch-stats';
-import { between, buckets, dayPart, formatWatchTime, inYear, latestReplayYear, replayOpensAt, summarize, type Period } from '@/lib/watch-stats';
+import { between, buckets, dayPart, formatWatchTime, inYear, openReplayYear, replayOpensAt, summarize, type Period } from '@/lib/watch-stats';
 
 const PERIODS: [Period, string][] = [
   ['week', '7 jours'],
@@ -39,8 +39,8 @@ export default function StatsPage() {
   const top = s.anime.slice(0, 10);
   const { info } = useAnimeInfo(top.map((a) => a.animeId));
 
-  const replayYear = latestReplayYear(now);
-  const replayReady = inYear(episodes, replayYear).length > 0;
+  const replayYear = openReplayYear(now);
+  const replayReady = replayYear != null && inYear(episodes, replayYear).length > 0;
 
   return (
     <AppLayout>

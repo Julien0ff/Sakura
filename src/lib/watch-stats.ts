@@ -161,21 +161,34 @@ export function formatWatchTime(seconds: number): string {
 }
 
 // ───────── Replay ─────────
-/** The year's replay opens on 20 December, every year. */
+/** The year's replay opens on 20 December and closes at the end of 1 January, every year. */
 export const REPLAY_MONTH = 11;
 export const REPLAY_DAY = 20;
 
 export const replayOpensAt = (year: number) => new Date(year, REPLAY_MONTH, REPLAY_DAY);
+/** First instant it is closed: 2 January 00:00 of the next year. */
+export const replayClosesAt = (year: number) => new Date(year + 1, 0, 2);
 
-/** Latest year whose replay is open (it stays readable afterwards). */
-export function latestReplayYear(now = new Date()): number {
-  const y = now.getFullYear();
-  return now >= replayOpensAt(y) ? y : y - 1;
-}
-
-/** Home page card: from 20 December to 15 January. */
-export function replayOnHome(now = new Date()): number | null {
+/** Year whose replay is open now (page, home card, stats link), or null outside the window. */
+export function openReplayYear(now = new Date()): number | null {
   const y = now.getFullYear();
   if (now >= replayOpensAt(y)) return y;
-  return now < new Date(y, 0, 16) ? y - 1 : null;
+  return now < replayClosesAt(y - 1) ? y - 1 : null;
 }
+
+const DAY_MS = 86_400_000;
+
+/** Reminder popup before the replay closes: from 7 days left, then again from 3 days left. */
+export function replayReminderDue(now = new Date()): { year: number; id: string; daysLeft: number } | null {
+  const year = openReplayYear(now);
+  if (year == null) return null;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysLeft = Math.round((replayClosesAt(year).getTime() - today.getTime()) / DAY_MS);
+  if (daysLeft > 7) return null;
+  return { year, id: `${year}-${daysLeft <= 3 ? 3 : 7}d`, daysLeft };
+}
+
+/** localStorage: year of the last replay opened (its reminders then stay quiet). */
+export const REPLAY_VIEWED_KEY = 'replayViewed';
+/** localStorage: id of the last reminder shown (`2026-7d`, `2026-3d`). */
+export const REPLAY_REMINDER_KEY = 'replayReminderSeen';

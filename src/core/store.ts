@@ -111,7 +111,7 @@ interface AppState extends SyncSnapshot {
   /** `null` removes the anime from the list. */
   setListStatus: (anime: AnimeRef, status: ListStatus | null) => void;
   setAnimeRating: (id: number, rating: number | null) => void;
-  /** Only one favorite: setting one clears the previous. */
+  /** Any number of favorites; the profile's Top is picked among them. */
   setFavorite: (id: number, favorite: boolean) => void;
   rateEpisode: (animeId: number, season: number, episode: number, rating: number | null) => void;
   markCompletedOnSakura: (id: number) => void;
@@ -187,14 +187,9 @@ export const useAppStore = create<AppState>()(
           watchlist: s.watchlist.map((a) => (a.id === id ? { ...a, rating, updatedAt: Date.now() } : a)),
         })),
       setFavorite: (id, favorite) =>
-        set((s) => {
-          const now = Date.now();
-          return {
-            watchlist: s.watchlist.map((a) =>
-              a.id === id ? { ...a, favorite, updatedAt: now } : favorite && a.favorite ? { ...a, favorite: false, updatedAt: now } : a
-            ),
-          };
-        }),
+        set((s) => ({
+          watchlist: s.watchlist.map((a) => (a.id === id ? { ...a, favorite, updatedAt: Date.now() } : a)),
+        })),
       rateEpisode: (animeId, season, episode, rating) =>
         set((s) => {
           const k = progressKey(animeId, season, episode);
